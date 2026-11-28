@@ -59,6 +59,7 @@ g_Queue		EVNTQUEUE <0, offset start_of_queue, offset start_of_queue, offset star
 else
 g_TLSSlot	dd -1
 endif
+g_hwndRepaint	dd 0	;window whose WM_PAINT was dispatched but not validated
 
 	.DATA?
 
@@ -191,11 +192,27 @@ ifdef _DEBUG
 endif
 	jecxz @exit
 	.if ([ecx].WNDOBJ.dwType == USER_TYPE_HWND)
+		push ebx
+		push esi
+		mov ebx, ecx
+		mov esi, [eax].MSG.message
 		push [eax.MSG.lParam]
 		push [eax.MSG.wParam]
 		push [eax.MSG.message]
 		push ecx
 		call [ecx].WNDOBJ.WndProc
+;--- Windows generates WM_PAINT for as long as the update region is not
+;--- validated (BeginPaint, ValidateRect/Rgn, DefWindowProc). A window
+;--- procedure that ignores WM_PAINT thus gets it again at each GetMessage;
+;--- some programs rely on this to pace a GetMessage loop (Never Again by
+;--- Ukonx). Only GetMessage does it here, when its queue is empty:
+;--- reposting for PeekMessage too starves the PeekMessage loops of other
+;--- programs (whiskey, taste).
+		.if ((esi == WM_PAINT) && ([ebx].WNDOBJ.dwType == USER_TYPE_HWND) && [ebx].WNDOBJ.bUpdate)
+			mov g_hwndRepaint, ebx	;GetMessage returns WM_PAINT again if its queue is empty
+		.endif
+		pop esi
+		pop ebx
 	.endif
 @exit:
 	ret
@@ -733,7 +750,29 @@ GetMessageA proc public pMsg:dword, hWnd:dword, dwMin:dword, dwMax:dword
 
 	@strace <"GetMessageA(", pMsg, ", ", hWnd, ", ", dwMin, ", ", dwMax, ") enter">
 
+;--- a window that ignored its last WM_PAINT gets it again, once the queue is empty
+	mov ecx, g_hwndRepaint
+	.if (ecx)
+		mov g_hwndRepaint, 0
+		mov edx, hWnd
+		.if (([ecx].WNDOBJ.dwType == USER_TYPE_HWND) && [ecx].WNDOBJ.bUpdate && ((!edx) || (edx == -1) || (edx == ecx)))
+			push ecx
+			invoke GetQueueMsg, pMsg, hWnd, PM_REMOVE, 0
+			pop ecx
+			.if (!eax)
+				mov edx, pMsg
+				mov [edx].MSG.hwnd, ecx
+				mov [edx].MSG.message, WM_PAINT
+				mov [edx].MSG.wParam, 0
+				mov [edx].MSG.lParam, 0
+				@mov eax, 1
+				ret
+			.endif
+			jmp got_msg
+		.endif
+	.endif
 	invoke GetQueueMsg, pMsg, hWnd, PM_REMOVE, INFINITE
+got_msg:
 	sub eax, WM_QUIT
 ifdef _DEBUG
 	mov edx, pMsg

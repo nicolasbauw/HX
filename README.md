@@ -433,6 +433,19 @@ which faults on a buffer allocated to the exact size, page-aligned at its end.
 `build-linux/build-simple.sh` takes JWlink `import` directives from `build-linux/imports-NAME.txt` (HXDEV has no import
 library for WINMM, which DSOUND imports): `build-linux/build-simple.sh dsound DKRNL32.lib`.
 
+### 24. WM_PAINT again while the window stays invalid (DUSER32)
+
+**Symptom.** A Direct3D demo (`neveragain`, Ukonx 2000) shows its first frame, then moves on by one frame per key press.
+
+**Cause.** Its main loop calls `GetMessage`, `DispatchMessage`, then draws a frame; its window procedure answers
+`WM_PAINT` without `BeginPaint` nor `DefWindowProc`. Windows generates `WM_PAINT` for as long as the update region is not
+validated, so `GetMessage` never blocks; DUSER32 posted `WM_PAINT` once per invalidation, and `GetMessage` waited.
+
+**Change.** `SrcEmu/DUSER32/Message.asm`: after a dispatched `WM_PAINT`, if the window is still invalid, `GetMessage`
+returns `WM_PAINT` for it again when its queue is empty (lowest priority, as on Windows). `PeekMessage` does not:
+reposting it for `PeekMessage` too starved the `PeekMessage` loops of other demos (`whiskey`, `taste`, `yxskaft`).
+Tested under [Bare86](https://github.com/nicolasbauw/bare86) with these demos.
+
 ## Building
 
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
