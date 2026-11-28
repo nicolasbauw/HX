@@ -73,6 +73,7 @@ EXPORTS
  DrawIconEx
  DrawMenuBar
  DrawTextA
+ DrawTextW
  EmptyClipboard
  EnableMenuItem
  EnableWindow
@@ -308,6 +309,7 @@ EXPORTS
  ToAsciiEx
  ToUnicode
  TrackPopupMenu
+ TrackPopupMenuEx
  TranslateAcceleratorA
  TranslateMessage
  UnhookWindowsHookEx

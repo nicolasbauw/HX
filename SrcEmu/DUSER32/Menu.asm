@@ -312,5 +312,12 @@ TrackPopupMenu proc public hMenu:dword, uFlags:dword, x:dword, y:dword, nReserve
 		align 4
 TrackPopupMenu endp
 
+TrackPopupMenuEx proc public hMenu:dword, uFlags:dword, x:dword, y:dword, hwnd:dword, lptpm:ptr
+		xor eax, eax
+		@strace	<"TrackPopupMenuEx(", hMenu, ", ", uFlags, ", ", x, ", ", y, ", ", hwnd, ", ", lptpm, ")=", eax, " *** unsupp ***">
+		ret
+		align 4
+TrackPopupMenuEx endp
+
 		end
         

@@ -408,6 +408,18 @@ handle of the button; some dialog procedures ignore `WM_COMMAND` without it.
 and `smallfuncs.c` of [Bare86](https://github.com/nicolasbauw/bare86) (tests `hx_dialog`, `hx_smallfuncs`); with wine9x,
 `preampli` and other Direct3D demos run.
 
+### 22. _hread/_hwrite (DKRNL32); DrawTextW, TrackPopupMenuEx (DUSER32)
+
+**Symptom.** Direct3D demos quit at once, their import loader reporting `_hread` (KERNEL32), `DrawTextW` or
+`TrackPopupMenuEx` (USER32) as missing.
+
+**Cause.** `build-linux/build-dkrnl32.sh` dropped the aliases of `DKRNL32.RSP` (`_hread=_lread`, `_hwrite=_lwrite`), which
+HX's own DKRNL32 exports; DUSER32 had no `DrawTextW` nor `TrackPopupMenuEx`.
+
+**Change.** The build script exports an alias with the symbol of its target. `SrcEmu/DUSER32/WINDOWSW.ASM`: `DrawTextW`
+(`DrawTextA` on the converted string); `Menu.asm`: `TrackPopupMenuEx`, a stub like `TrackPopupMenu`. Tested with
+`c/tests/win32/smallfuncs.c` of [Bare86](https://github.com/nicolasbauw/bare86) (test `hx_smallfuncs`).
+
 ## Building
 
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or

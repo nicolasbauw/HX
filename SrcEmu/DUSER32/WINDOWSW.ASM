@@ -81,6 +81,21 @@ SetWindowTextW proc public hWnd:HWND, pText:ptr WORD
 
 SetWindowTextW endp
 
+DrawTextA proto stdcall :dword, :dword, :dword, :dword, :dword
+
+;--- DrawTextW: DrawTextA on the converted string (the length is the same in characters)
+
+DrawTextW proc public hdc:dword, lpString:ptr WORD, nCount:dword, lpRect:ptr RECT, uFormat:dword
+
+	mov eax, lpString
+	call ConvertWStr
+	invoke DrawTextA, hdc, eax, nCount, lpRect, uFormat
+	@strace <"DrawTextW(", hdc, ", ", lpString, ", ", nCount, ", ", lpRect, ", ", uFormat, ")=", eax>
+	ret
+	align 4
+
+DrawTextW endp
+
 GetWindowTextLengthW proc public hWnd:dword
 
 	invoke GetWindowTextLengthA, hWnd
