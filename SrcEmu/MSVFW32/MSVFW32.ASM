@@ -2,7 +2,8 @@
 ;--- MSVFW32.DLL: the DrawDib functions of Video for Windows (the part of it that demos and games
 ;--- use to put a bitmap on the screen). DrawDibDraw() draws through StretchDIBits(); the other
 ;--- functions only keep a program that asks for a "draw dib" handle going. The compression
-;--- functions (IC...), the video capture and the AVI functions are not provided.
+;--- manager (IC...) answers as a system without any compressor; the video capture functions
+;--- are not provided (the AVI file functions are in AVIFIL32.DLL).
 ;--- HX has no MSVFW32.DLL: a program that loads it and calls the function pointer it gets
 ;--- jumped to address 0.
 
@@ -174,5 +175,50 @@ DrawDibGetBuffer proc public hdd:dword, lpbi:ptr, dwSize:dword, dwFlags:dword
 		xor eax, eax
 		ret
 DrawDibGetBuffer endp
+
+;--- Installable Compression Manager: no compressor is installed. Native
+;--- d3drm.dll (DirectX) imports ICImageDecompress; NULL makes it skip
+;--- compressed images.
+
+ICImageDecompress proc public hic:dword, uiFlags:dword, lpbiIn:ptr, lpBits:ptr, lpbiOut:ptr
+		xor eax, eax
+		ret
+ICImageDecompress endp
+
+ICImageCompress proc public hic:dword, uiFlags:dword, lpbiIn:ptr, lpBits:ptr, lpbiOut:ptr, lQuality:dword, plSize:ptr
+		xor eax, eax
+		ret
+ICImageCompress endp
+
+ICOpen proc public fccType:dword, fccHandler:dword, wMode:dword
+		xor eax, eax
+		ret
+ICOpen endp
+
+ICLocate proc public fccType:dword, fccHandler:dword, lpbiIn:ptr, lpbiOut:ptr, wFlags:dword
+		xor eax, eax
+		ret
+ICLocate endp
+
+ICInfo proc public fccType:dword, fccHandler:dword, lpicinfo:ptr
+		xor eax, eax
+		ret
+ICInfo endp
+
+ICGetInfo proc public hic:dword, picinfo:ptr, cb:dword
+		xor eax, eax
+		ret
+ICGetInfo endp
+
+;--- ICERR_UNSUPPORTED
+ICSendMessage proc public hic:dword, msg:dword, dw1:dword, dw2:dword
+		mov eax, -1
+		ret
+ICSendMessage endp
+
+ICClose proc public hic:dword
+		xor eax, eax
+		ret
+ICClose endp
 
 		end

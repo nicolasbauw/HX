@@ -30,6 +30,14 @@ ScanResDir proc public uses esi pRes:DWORD, dwDir:DWORD, id:DWORD
 	movzx ecx, [esi].IMAGE_RESOURCE_DIRECTORY.NumberOfNamedEntries
 	mov eax, id
 	.if (eax & 0FFFF0000h)
+;--- a name that is not readable (Orion's "Purple" passes FFFF8164h) is not
+;--- found, as on Windows, instead of a page fault here
+		push ecx
+		invoke IsBadReadPtr, eax, 1
+		pop ecx
+		and eax, eax
+		mov eax, id
+		jnz error
 		.if (byte ptr [eax] == '#')
 			lea edx,[eax+1]
 			call GetNumber

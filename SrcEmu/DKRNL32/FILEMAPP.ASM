@@ -124,6 +124,7 @@ _flushfmobj proc uses esi edi dwBase:dword, dwSize:dword, bResetPageFlags:dword
 local	dwESP:DWORD
 local	dwPages:DWORD
 local	dwWritten:DWORD
+local	dwFilePos:DWORD
 
 	.if (([ebx].FILEMAPOBJ.pView) && ([ebx].FILEMAPOBJ.dwProtect != PAGE_READONLY))
 		mov eax, [ebx].FILEMAPOBJ.dwSize
@@ -135,6 +136,9 @@ local	dwWritten:DWORD
 @@:
 		mov dwPages, eax
 		.if ([ebx].FILEMAPOBJ.hFile != HFILE_ERROR)
+			invoke SetFilePointer,[ebx].FILEMAPOBJ.hFile, 0, NULL, FILE_CURRENT
+			mov dwFilePos, eax		;shared with the program's handle (see MapViewOfFileEx)
+			mov eax, dwPages
 			mov dwESP, esp
 			add eax, eax		;2 bytes/page
 			add eax, 4
@@ -171,6 +175,7 @@ local	dwWritten:DWORD
 					addr dwWritten, 0
 			.endif
 			mov esp, dwESP
+			invoke SetFilePointer,[ebx].FILEMAPOBJ.hFile, dwFilePos, NULL, FILE_BEGIN
 if 0
 ;--- this code is required if share is not loaded (plain dos)???
 			.if (bResetPageFlags)
@@ -292,10 +297,17 @@ endif
 	.endif
 	mov [ebx].FILEMAPOBJ.dwSizeReal, ecx
 	.if ([ebx].FILEMAPOBJ.hFile != HFILE_ERROR)
+;--- the mapping's handle is a DOS duplicate of the program's: they share the
+;--- file pointer, which Windows leaves alone (Orion's "Purple" maps its .pak,
+;--- then reads it from the start and got end of file)
+		invoke SetFilePointer,[ebx].FILEMAPOBJ.hFile, 0, NULL, FILE_CURRENT
+		push eax
 		invoke SetFilePointer,[ebx].FILEMAPOBJ.hFile,\
 			[ebx].FILEMAPOBJ.dwOffset, NULL, 0
 		invoke ReadFile, [ebx].FILEMAPOBJ.hFile, [ebx].FILEMAPOBJ.pView,\
 			[ebx].FILEMAPOBJ.dwSizeReal, addr dwRead, 0
+		pop eax
+		invoke SetFilePointer,[ebx].FILEMAPOBJ.hFile, eax, NULL, FILE_BEGIN
 	.endif
 	mov eax, [ebx].FILEMAPOBJ.pView
 	or [ebx].FILEMAPOBJ.dwFlags, FMO_MAPPED

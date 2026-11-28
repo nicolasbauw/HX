@@ -446,7 +446,38 @@ returns `WM_PAINT` for it again when its queue is empty (lowest priority, as on 
 reposting it for `PeekMessage` too starved the `PeekMessage` loops of other demos (`whiskey`, `taste`, `yxskaft`).
 Tested under [Bare86](https://github.com/nicolasbauw/bare86) with these demos.
 
-## Building
+### 25. File mapping moves the program's file pointer (DKRNL32)
+
+**Symptom.** A Direct3D demo (Orion's "Purple") stops with an unhandled exception at start, after looking for `bass.dll`
+in the folders of its `.pak` file.
+
+**Cause.** `MapViewOfFileEx` emulates the mapping by reading the file through the mapping object's handle, a DOS
+duplicate of the program's own: the two share the file pointer, which ends at the end of the file. The program then
+reads the header of the same file with `ReadFile` and gets 0 bytes; Windows leaves the pointer alone.
+
+**Change.** `SrcEmu/DKRNL32/FILEMAPP.ASM`: the file pointer is saved and restored around the read of `MapViewOfFileEx`
+and the write of a flush.
+
+### 26. FindResource with an unreadable name (DKRNL32)
+
+**Symptom.** The same demo then faults inside DKRNL32 (`ScanResDir`) with a pointer `FFFF8164h`.
+
+**Cause.** A resource name above `FFFFh` is taken for a string and read; the program passes a value that is neither an
+identifier nor a readable string. Windows returns "not found".
+
+**Change.** `SrcEmu/DKRNL32/FINDRES.ASM`: an unreadable name is not found (`IsBadReadPtr`).
+
+### 27. Video for Windows: compression manager, mixer, AVI files (MSVFW32, WINMM, AVIFIL32)
+
+**Symptom.** Programs do not start, their import loader reporting `ICImageDecompress` (MSVFW32, imported by Microsoft's
+`d3drm.dll`, Direct3D retained mode), `mixerGetID` (WINMM) or `AVIFIL32.dll` as missing (MADNESS by Orion, Takeover 99,
+which records an AVI on request; "Purple", which calls `AVIFileExit`).
+
+**Change.** `SrcEmu/MSVFW32/MSVFW32.ASM`: the `IC…` functions of a system without any compressor. `SrcEmu/WINMM/MIXER.ASM`:
+`mixerGetID`, `mixerMessage` (no mixer device). `SrcEmu/AVIFIL32/` (new DLL, `build-linux/build-simple.sh avifil32
+DKRNL32.lib`): the AVI file functions without AVI support (opening a file fails, the rest answers `AVIERR_UNSUPPORTED`).
+With Microsoft's `d3drm.dll` and `d3dxof.dll` (DirectX 7a) over wine9x's DirectDraw, the retained mode demos
+`radiance` and `spacemess` run.
 
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with

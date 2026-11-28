@@ -15,4 +15,12 @@ EXPORT {
  DrawDibTime
  DrawDibProfileDisplay
  DrawDibGetBuffer
+ ICImageDecompress
+ ICImageCompress
+ ICOpen
+ ICLocate
+ ICInfo
+ ICGetInfo
+ ICSendMessage
+ ICClose
 }

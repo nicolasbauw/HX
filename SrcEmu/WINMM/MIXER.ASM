@@ -76,4 +76,19 @@ mixerGetDevCapsA proc public uDeviceId:dword, lpMixerCaps:ptr, cbMixerCaps:dword
 		align 4
 mixerGetDevCapsA endp
 
+;--- no mixer device: MADNESS (Takeover 99) imports mixerGetID
+mixerGetID proc public hmxobj:dword, puMxId:ptr DWORD, fdwId:DWORD
+		mov eax, MMSYSERR_NODRIVER
+		@strace <"mixerGetID(", hmxobj, ", ", puMxId, ", ", fdwId, ")=", eax, " *** unsupp ***">
+		ret
+		align 4
+mixerGetID endp
+
+mixerMessage proc public hmx:dword, uMsg:dword, dwParam1:dword, dwParam2:dword
+		mov eax, MMSYSERR_NODRIVER
+		@strace <"mixerMessage(", hmx, ", ", uMsg, ")=", eax, " *** unsupp ***">
+		ret
+		align 4
+mixerMessage endp
+
 	end

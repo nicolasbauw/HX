@@ -48,9 +48,11 @@ EXPORTS
  mixerClose
  mixerGetControlDetailsA
  mixerGetDevCapsA
+ mixerGetID
  mixerGetLineControlsA
  mixerGetLineInfoA
  mixerGetNumDevs
+ mixerMessage
  mixerOpen
  mixerSetControlDetails
  PlaySoundA
