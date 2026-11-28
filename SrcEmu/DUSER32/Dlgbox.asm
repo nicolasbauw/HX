@@ -117,6 +117,24 @@ _DlgSend proc uses ebx pDlg:dword, msg:dword, wParam:dword, lParam:dword
 		align 4
 _DlgSend endp
 
+GetDlgItem proto stdcall :dword, :dword
+
+;--- "click" a button of the dialog: WM_COMMAND (BN_CLICKED) with the handle of the button
+;--- control in lParam, as a real click sends it (some dialog procedures ignore WM_COMMAND
+;--- when lParam is 0: preampli). 0 if the dialog has no such control.
+
+_DlgClick proc uses ebx pDlg:dword, id:dword
+
+		mov ebx, pDlg
+		xor eax, eax
+		.if ([ebx].DLGSTATE.hDlg)
+			invoke GetDlgItem, [ebx].DLGSTATE.hDlg, id
+		.endif
+		invoke _DlgSend, ebx, WM_COMMAND, id, eax
+		ret
+		align 4
+_DlgClick endp
+
 ;--- create the hidden window of a dialog, ebx = DLGSTATE
 
 _DlgCreateWindow proc hwndParent:dword
@@ -636,19 +654,19 @@ local	dwDefId:dword
 			invoke _DlgCreateControls, pTemplate
 			invoke _DlgSend, ebx, WM_INITDIALOG, 0, dwInitParm
 			.if ((!dlg.bEnded) && (dwDefId != IDOK))
-				invoke _DlgSend, ebx, WM_COMMAND, dwDefId, 0
+				invoke _DlgClick, ebx, dwDefId
 			.endif
 			.if (!dlg.bEnded)
-				invoke _DlgSend, ebx, WM_COMMAND, IDOK, 0
+				invoke _DlgClick, ebx, IDOK
 			.endif
 			.if ((!dlg.bEnded) && (dwDefId == IDOK))
 				invoke _DlgFirstPush, pTemplate
 				.if (eax)
-					invoke _DlgSend, ebx, WM_COMMAND, eax, 0
+					invoke _DlgClick, ebx, eax
 				.endif
 			.endif
 			.if (!dlg.bEnded)
-				invoke _DlgSend, ebx, WM_COMMAND, IDCANCEL, 0
+				invoke _DlgClick, ebx, IDCANCEL
 			.endif
 			.if (!dlg.bEnded)
 				invoke _DlgSend, ebx, WM_CLOSE, 0, 0
@@ -749,7 +767,10 @@ _CreateModeless proc uses ebx pTemplate:dword, hwndParent:dword, lpDialogProc:dw
 		mov eax, [ebx].DLGSTATE.hDlg
 		.if (eax)
 			invoke _DlgDefButton, pTemplate
-			invoke PostMessageA, [ebx].DLGSTATE.hDlg, WM_COMMAND, eax, 0
+			push eax
+			invoke GetDlgItem, [ebx].DLGSTATE.hDlg, eax
+			pop ecx
+			invoke PostMessageA, [ebx].DLGSTATE.hDlg, WM_COMMAND, ecx, eax
 			mov eax, [ebx].DLGSTATE.hDlg
 		.endif
 done:

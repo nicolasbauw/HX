@@ -175,6 +175,45 @@ GetClipBox proc public hdc:ptr DCOBJ, lprc:ptr RECT
         align 4
 GetClipBox endp
 
+;--- GetRandomRgn(hdc, hrgn, iNum): the region of the DC (its clipping rectangle) in screen
+;--- coordinates (the offset of the DC's origin in the frame buffer gives its position on the
+;--- screen); 1 if done, 0 otherwise. Wine's DirectDraw clipper (GetClipList) uses SYSRGN (4).
+
+GetRandomRgn proc public uses ebx esi hdc:ptr DCOBJ, hrgn:ptr RGNOBJ, iNum:DWORD
+		xor eax, eax
+		mov ebx, hdc
+		.if (ebx && ([ebx].GDIOBJ.dwType == GDI_TYPE_DC) && [ebx].DCOBJ.lPitch && [ebx].DCOBJ.dwBpp)
+			mov eax, [ebx].DCOBJ.pOrigin
+			sub eax, [ebx].DCOBJ.pBMBits
+			xor edx, edx
+			div [ebx].DCOBJ.lPitch		;eax = y, edx = byte offset in the line
+			mov esi, eax
+			mov eax, edx
+			shl eax, 3
+			xor edx, edx
+			div [ebx].DCOBJ.dwBpp		;eax = x
+			mov ecx, [ebx].DCOBJ.rcClipping.right
+			add ecx, eax
+			mov edx, [ebx].DCOBJ.rcClipping.bottom
+			add edx, esi
+			push edx
+			push ecx
+			mov ecx, [ebx].DCOBJ.rcClipping.top
+			add ecx, esi
+			push ecx
+			add eax, [ebx].DCOBJ.rcClipping.left
+			push eax
+			push hrgn
+			call SetRectRgn
+			.if (eax)
+				mov eax, 1
+			.endif
+		.endif
+		@strace <"GetRandomRgn(", hdc, ", ", hrgn, ", ", iNum, ")=", eax>
+		ret
+		align 4
+GetRandomRgn endp
+
 PaintRgn proc public hdc:ptr DCOBJ, hrgn:ptr RGNOBJ
 		xor eax, eax
         mov ecx, hrgn

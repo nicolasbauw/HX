@@ -84,6 +84,7 @@ EXPORTS
  GetCharWidthA
  GetCharWidthW
  GetClipBox
+ GetRandomRgn
  GetClipRgn
  GetCurrentObject
  GetCurrentPositionEx

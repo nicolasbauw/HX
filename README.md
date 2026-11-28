@@ -393,6 +393,21 @@ resource is loaded (the usual case under DOS: only the OEM fixed font, built fro
 resource matches, the font uses the OEM fixed font (Windows maps any request to the closest font). Tested with
 `c/tests/win32/smallfuncs.c` of [Bare86](https://github.com/nicolasbauw/bare86) (test `hx_smallfuncs`); `addlib` runs.
 
+### 21. GetRandomRgn (DGDI32); simulated clicks carry the button's handle (DUSER32)
+
+**Symptom.** The DirectDraw of [wine9x](https://github.com/JHRobotics/wine9x) (WineD3D for Windows 9x, which brings
+Direct3D 1–9 over OpenGL) did not load under HX; past it, the setup dialog of a Direct3D 7 demo (`preampli`) never closed.
+
+**Cause.** DGDI32 had no `GetRandomRgn`, which Wine's DirectDraw imports (clipper). The buttons of a dialog “clicked” by
+DUSER32 (item 8, item 19) were sent as `WM_COMMAND` with `lParam` 0, while a real click (`BN_CLICKED`) carries the
+handle of the button; some dialog procedures ignore `WM_COMMAND` without it.
+
+**Change.** `SrcEmu/DGDI32/REGION.ASM`: `GetRandomRgn` gives the clipping rectangle of the DC in screen coordinates
+(from the position of the DC's origin in the frame buffer). `SrcEmu/DUSER32/Dlgbox.asm`: `_DlgClick` sends
+`WM_COMMAND` with `GetDlgItem(hDlg, id)` in `lParam`, for modal and modeless dialogs. Tested with `c/tests/win32/dialog.c`
+and `smallfuncs.c` of [Bare86](https://github.com/nicolasbauw/bare86) (tests `hx_dialog`, `hx_smallfuncs`); with wine9x,
+`preampli` and other Direct3D demos run.
+
 ## Building
 
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
