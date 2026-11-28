@@ -420,6 +420,19 @@ HX's own DKRNL32 exports; DUSER32 had no `DrawTextW` nor `TrackPopupMenuEx`.
 (`DrawTextA` on the converted string); `Menu.asm`: `TrackPopupMenuEx`, a stub like `TrackPopupMenu`. Tested with
 `c/tests/win32/smallfuncs.c` of [Bare86](https://github.com/nicolasbauw/bare86) (test `hx_smallfuncs`).
 
+### 23. DirectSound: play cursor at the end of the buffer, slack after the buffer (DSOUND)
+
+**Symptom.** Demos using FMOD crash in `fmod.dll` (`C0000005`, a read just past a page), at a time that varies from run to
+run (`only_kings_and_better`, `silents-wc_promo`).
+
+**Cause.** `GetCurrentPosition` reduced the position modulo the buffer length with `>` instead of `>=`, so a cursor equal
+to the length could be returned; and FMOD's mixer reads 80h bytes past the area it mixes, which Windows tolerates but
+which faults on a buffer allocated to the exact size, page-aligned at its end.
+
+**Change.** `SrcEmu/DSOUND/DSBUFFER.ASM`: cursors in `[0, length)`; one more committed page after each secondary buffer.
+`build-linux/build-simple.sh` takes JWlink `import` directives from `build-linux/imports-NAME.txt` (HXDEV has no import
+library for WINMM, which DSOUND imports): `build-linux/build-simple.sh dsound DKRNL32.lib`.
+
 ## Building
 
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or

@@ -64,5 +64,8 @@ out.append('}')
 open('%s.exp'%n,'w').write('\n'.join(out)+'\n')
 if missing: print('exports without a symbol:',' '.join(missing),file=sys.stderr)
 PY
-$LK format win pe dll file ${OBJS%,} name $U.DLL libpath "$W/hxdev/LIB" lib $LIBS op q, map=$U, implib=$U @$N.exp
+# Imports without an import library in HXDEV (DSOUND -> WINMM): JWlink "import" directives in build-linux/imports-NAME.txt.
+EXTRA=""
+[ -f "$HX/build-linux/imports-$N.txt" ] && EXTRA="@$HX/build-linux/imports-$N.txt"
+$LK format win pe dll file ${OBJS%,} name $U.DLL libpath "$W/hxdev/LIB" lib $LIBS $EXTRA op q, map=$U, implib=$U @$N.exp
 ls -l $U.DLL

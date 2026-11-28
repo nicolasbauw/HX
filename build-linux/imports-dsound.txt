@@ -1,0 +1,11 @@
+import '_waveOutClose@4' 'WINMM.DLL'.waveOutClose
+import '_waveOutGetDevCapsA@12' 'WINMM.DLL'.waveOutGetDevCapsA
+import '_waveOutGetNumDevs@0' 'WINMM.DLL'.waveOutGetNumDevs
+import '_waveOutGetPosition@12' 'WINMM.DLL'.waveOutGetPosition
+import '_waveOutOpen@24' 'WINMM.DLL'.waveOutOpen
+import '_waveOutPause@4' 'WINMM.DLL'.waveOutPause
+import '_waveOutPrepareHeader@12' 'WINMM.DLL'.waveOutPrepareHeader
+import '_waveOutReset@4' 'WINMM.DLL'.waveOutReset
+import '_waveOutRestart@4' 'WINMM.DLL'.waveOutRestart
+import '_waveOutUnprepareHeader@12' 'WINMM.DLL'.waveOutUnprepareHeader
+import '_waveOutWrite@12' 'WINMM.DLL'.waveOutWrite

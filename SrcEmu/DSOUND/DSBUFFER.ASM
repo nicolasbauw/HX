@@ -204,7 +204,11 @@ endif
 			mov [ebx].DSBUFFER.wh.lpNext, -1
 			mov [ebx].DSBUFFER.wh.dwLoops, -1
 		.else
-			invoke VirtualAlloc, 0, [ebx].DSBUFFER.wh.dwBufferLength, MEM_COMMIT, PAGE_READWRITE
+;--- one more page: FMOD's mixer reads 80h bytes past the region it locked (harmless on Windows,
+;--- a page fault on an exact-size allocation)
+			mov eax, [ebx].DSBUFFER.wh.dwBufferLength
+			add eax, 1000h
+			invoke VirtualAlloc, 0, eax, MEM_COMMIT, PAGE_READWRITE
 			and eax, eax
 			jz error1
 			mov [ebx].DSBUFFER.wh.lpData, eax
@@ -377,9 +381,13 @@ local	mmtime:MMTIME
 		mov mmtime.u.cb, 0
 		.if (lpdwCurrentPlayCursor)
 			call getcurrent
-			.while (eax > [ebx].DSBUFFER.wh.dwBufferLength)
-				sub eax, [ebx].DSBUFFER.wh.dwBufferLength
-			.endw
+;--- position in [0, length): a position equal to the length is 0 (FMOD read past the end of its
+;--- buffer and mixed a negative length when it got the length itself)
+			.if ([ebx].DSBUFFER.wh.dwBufferLength)
+				.while (eax >= [ebx].DSBUFFER.wh.dwBufferLength)
+					sub eax, [ebx].DSBUFFER.wh.dwBufferLength
+				.endw
+			.endif
 			mov ecx, lpdwCurrentPlayCursor
 			mov [ecx],eax
 		.endif
@@ -390,9 +398,13 @@ local	mmtime:MMTIME
 			mov edx, [ebx].DSBUFFER.wfx.nAvgBytesPerSec
 			shr edx, 6	;1000/64 = 15.62 ms
 			add eax, edx
-			.while (eax > [ebx].DSBUFFER.wh.dwBufferLength)
-				sub eax, [ebx].DSBUFFER.wh.dwBufferLength
-			.endw
+;--- position in [0, length): a position equal to the length is 0 (FMOD read past the end of its
+;--- buffer and mixed a negative length when it got the length itself)
+			.if ([ebx].DSBUFFER.wh.dwBufferLength)
+				.while (eax >= [ebx].DSBUFFER.wh.dwBufferLength)
+					sub eax, [ebx].DSBUFFER.wh.dwBufferLength
+				.endw
+			.endif
 			mov ecx, lpdwCurrentWriteCursor
 ;		 .else
 ;			mov eax, [ebx].DSBUFFER.wh.reserved
