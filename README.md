@@ -479,6 +479,17 @@ DKRNL32.lib`): the AVI file functions without AVI support (opening a file fails,
 With Microsoft's `d3drm.dll` and `d3dxof.dll` (DirectX 7a) over wine9x's DirectDraw, the retained mode demos
 `radiance` and `spacemess` run.
 
+### 28. BitBlt between 5-6-5 and 5-5-5 pixels (DGDI32)
+
+**Symptom.** MADNESS (Orion, Takeover 99) shows its textures with wrong colours.
+
+**Cause.** The demo draws each texture with GDI into the DC of a DirectDraw system-memory surface of format 5-5-5 (a
+16-bit DIB section with a `7C00h` red mask), from a bitmap compatible with the 5-6-5 screen. `BitBlt` copied the 16-bit
+pixels as they were; Windows converts them. A 16-bit DIB with `BI_RGB` is 5-5-5 as well.
+
+**Change.** `SrcEmu/DGDI32/BITBLT.ASM`: `_is555` tells a 5-5-5 DC (15 bits, or a 16-bit DIB with `BI_RGB` or a `7C00h`
+red mask) from a 5-6-5 one; `BitBlt` then converts 5-6-5 ↔ 5-5-5, and 8/24/32 bits to 5-5-5, 5-5-5 to 24/32 bits.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
