@@ -155,6 +155,47 @@ endif
 		shr ecx,1		;src determines bits (2-4)
 		mov edx, [eax + ecx + offset copyprocs]
 		mov lpfnCopyProc, edx
+;--- 16-bit pixels are 5-6-5 or 5-5-5 (DIB sections with BI_RGB or a 7C00h red mask, 15-bit DCs):
+;--- Windows converts between them (DirectDraw surfaces of 5-5-5 format drawn from bitmaps of a 5-6-5 screen).
+		push ebx
+		mov ebx, hdcDest
+		call _is555
+		mov dl, al
+		mov ebx, esi
+		call _is555
+		mov dh, al
+		pop ebx
+		mov eax, dwBpp
+		movzx ecx, byte ptr [esi].DCOBJ.dwBpp
+		.if (al == 15)
+			mov al, 16
+		.endif
+		.if (cl == 15)
+			mov cl, 16
+		.endif
+		.if ((al == 16) && (cl == 16))
+			.if (dl && !dh)
+				mov lpfnCopyProc, offset blt565to555
+			.elseif (dh && !dl)
+				mov lpfnCopyProc, offset blt555to565
+			.else
+				mov lpfnCopyProc, offset blt16to16
+			.endif
+		.elseif ((al == 16) && dl)
+			.if (cl == 8)
+				mov lpfnCopyProc, offset blt8to555
+			.elseif (cl == 24)
+				mov lpfnCopyProc, offset blt24to555
+			.elseif (cl == 32)
+				mov lpfnCopyProc, offset blt32to555
+			.endif
+		.elseif ((cl == 16) && dh)
+			.if (al == 24)
+				mov lpfnCopyProc, offset blt555to24
+			.elseif (al == 32)
+				mov lpfnCopyProc, offset blt555to32
+			.endif
+		.endif
 		mov eax, nWidth
 		cmp eax, [esi].DCOBJ.dwWidth
 		jbe @F
@@ -723,6 +764,114 @@ blt24to32:
 	.endw
 	retn
 
+	align 4
+blt565to555:
+	.while (ecx)
+		lodsw
+		mov dx, ax
+		shr ax, 1
+		and ax, 7FE0h
+		and dx, 1Fh
+		or ax, dx
+		stosw
+		dec ecx
+	.endw
+	retn
+
+	align 4
+blt555to565:
+	.while (ecx)
+		lodsw
+		mov dx, ax
+		shl ax, 1
+		and ax, 0FFC0h
+		and dx, 1Fh
+		or ax, dx
+		stosw
+		dec ecx
+	.endw
+	retn
+
+	align 4
+blt8to555:
+	.while (ecx)
+		xor eax, eax
+		lodsb
+		mov eax, [ebx+eax*4]
+		call _col24to15
+		stosw
+		dec ecx
+	.endw
+	retn
+
+	align 4
+blt24to555:
+	.while (ecx)
+		mov al,[esi+2]
+		shl eax,16
+		mov ax,[esi+0]
+		add esi,3
+		call _col24to15
+		stosw
+		dec ecx
+	.endw
+	retn
+
+	align 4
+blt32to555:
+	.while (ecx)
+		lodsd
+		call _col24to15
+		stosw
+		dec ecx
+	.endw
+	retn
+
+	align 4
+blt555to24:
+	.while (ecx)
+		movzx eax, word ptr [esi]
+		add esi, 2
+		call _col15to24
+		stosw
+		shr eax,16
+		stosb
+		dec ecx
+	.endw
+	retn
+
+	align 4
+blt555to32:
+	.while (ecx)
+		movzx eax, word ptr [esi]
+		add esi, 2
+		call _col15to24
+		stosd
+		dec ecx
+	.endw
+	retn
+
 BitBlt endp
+
+;--- 16-bit pixels of a DC in 5-5-5 format? (ebx = DC; returns eax = 1 if so; modifies ecx)
+;--- 15-bit DCs, and 16-bit DIBs with BI_RGB (no masks: color table pointer = bits) or a 7C00h red mask.
+;--- A 16-bit screen is 5-6-5.
+
+_is555 proc
+	xor eax, eax
+	mov ecx, [ebx].DCOBJ.dwBpp
+	.if (ecx == 15)
+		inc eax
+	.elseif ((ecx == 16) && !([ebx].DCOBJ.dwFlags & DCF_SCREEN))
+		mov ecx, [ebx].DCOBJ.pColorTab
+		.if (ecx == [ebx].DCOBJ.pBMBits)
+			inc eax
+		.elseif (dword ptr [ecx] == 7C00h)
+			inc eax
+		.endif
+	.endif
+	ret
+	align 4
+_is555 endp
 
 	end
