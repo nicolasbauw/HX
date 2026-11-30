@@ -41,6 +41,21 @@ GetDeviceCaps proc public hdc:DWORD, nIdx:DWORD
                 .if ([ecx].DCOBJ.dwBpp <= 8)
                 	or eax, RC_PALETTE
                 .endif
+			.elseif (edx == 4)	;HORZSIZE
+;--- size in millimeters at 120 dpi (LOGPIXELS): programs divide HORZRES by it (iXalance: division by zero)
+				mov eax, [ecx].DCOBJ.dwWidth
+				imul eax, eax, 254
+				mov ecx, 1200
+				xor edx, edx
+				div ecx
+			.elseif (edx == 6)	;VERTSIZE
+				mov eax, [ecx].DCOBJ.dwHeight
+				imul eax, eax, 254
+				mov ecx, 1200
+				xor edx, edx
+				div ecx
+			.elseif ((edx == 40) || (edx == 42) || (edx == 44))	;ASPECTX, ASPECTY, ASPECTXY
+				@mov eax, 1
 			.elseif ((edx == LOGPIXELSX) || (edx == LOGPIXELSY))
             	mov eax,120
 			.else
