@@ -490,6 +490,17 @@ pixels as they were; Windows converts them. A 16-bit DIB with `BI_RGB` is 5-5-5 
 **Change.** `SrcEmu/DGDI32/BITBLT.ASM`: `_is555` tells a 5-5-5 DC (15 bits, or a 16-bit DIB with `BI_RGB` or a `7C00h`
 red mask) from a 5-6-5 one; `BitBlt` then converts 5-6-5 ↔ 5-5-5, and 8/24/32 bits to 5-5-5, 5-5-5 to 24/32 bits.
 
+### 29. GetDeviceCaps: HORZSIZE, VERTSIZE and ASPECT* (DGDI32)
+
+**Symptom.** iXalance (`IXALANCE.EXE`, the player of the `.IXA` demos) dies with a division error (`dkrnl32: exception 0`)
+as soon as it starts.
+
+**Cause.** It divides `GetDeviceCaps(hdc, HORZRES)` by `GetDeviceCaps(hdc, HORZSIZE)`; `GetDeviceCaps` answered 0 for the
+physical size of the display.
+
+**Change.** `SrcEmu/DGDI32/DEVCAPS.ASM`: `HORZSIZE` and `VERTSIZE` are the size in millimetres at the 120 dpi already
+given for `LOGPIXELSX/Y`; `ASPECTX`, `ASPECTY` and `ASPECTXY` are 1 (square pixels).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
