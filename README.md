@@ -501,6 +501,21 @@ physical size of the display.
 **Change.** `SrcEmu/DGDI32/DEVCAPS.ASM`: `HORZSIZE` and `VERTSIZE` are the size in millimetres at the 120 dpi already
 given for `LOGPIXELSX/Y`; `ASPECTX`, `ASPECTY` and `ASPECTXY` are 1 (square pixels).
 
+### 30. waveOut: no more than the free space copied to the DMA buffer (SB16)
+
+**Symptom.** FUSED (Raw Arts, Assembly '97; MIDAS 0.6 playing through `waveOut`) either stays on its "loading" screen
+or jumps at once to its end scroller and quits after about 9 seconds; the sound is garbled or silent.
+
+**Cause.** `SndFillDMABuffer`, called by each `waveOutWrite`, always copied a full DMA part (8 KB at 44.1 kHz, 16-bit
+stereo) as soon as some space was free, even when less than a part was. The copy overwrote the sound still playing and
+`g_dwDmaFree`, unsigned, went below 0: from then on every buffer was copied as soon as it was written and marked
+`WHDR_DONE` at once. MIDAS, which mixes while a buffer is done, mixed without ever sleeping, as fast as the CPU allowed:
+the music and the demo's syncs ran far ahead, and the mixing thread held MIDAS's critical section that the main thread
+waited for.
+
+**Change.** `Src/SB16/SNDBLAST.ASM`: `SndFillDMABuffer` copies at most `g_dwDmaFree` bytes. SB16.DLL is built by
+`build-linux/build-sb16.sh` (same size as the official DLL when built from the unmodified sources).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
@@ -528,6 +543,8 @@ build-linux/build-dkrnl32.sh  [WORK_DIR]
 # result: WORK_DIR/dkrnl32/out/DKRNL32.DLL
 build-linux/build-vesa32.sh   [WORK_DIR]
 # result: WORK_DIR/vesa32/out/VESA32.DLL (same size as the official one when built from the unmodified sources)
+build-linux/build-sb16.sh     [WORK_DIR]
+# result: WORK_DIR/sb16/out/SB16.DLL (same size as the official one when built from the unmodified sources)
 ```
 
 The script fetches and builds JWasm and JWlink from their own repositories, copies
@@ -545,12 +562,12 @@ images with it as with the official DLL.
 
 The other parts of HX (HDPMI, the other DLLs) are **not** rebuilt by this fork: use
 the binaries of the [official packages](https://github.com/Baron-von-Riedesel/HX/releases)
-and replace `BIN/DPMILD32.EXE`, `BIN/DGDI32.DLL`, `BIN/DUSER32.DLL`, `BIN/VESA32.DLL`, `BIN/WINMM.DLL`, `BIN/OLE32.DLL`, `BIN/COMCTL32.DLL`, `BIN/VERSION.DLL`, `BIN/DDDRAW.DLL` and `BIN/DKRNL32.DLL` with the ones of this fork's releases, and add `BIN/MSVFW32.DLL` (HX has none).
+and replace `BIN/DPMILD32.EXE`, `BIN/DGDI32.DLL`, `BIN/DUSER32.DLL`, `BIN/VESA32.DLL`, `BIN/WINMM.DLL`, `BIN/OLE32.DLL`, `BIN/COMCTL32.DLL`, `BIN/VERSION.DLL`, `BIN/DDDRAW.DLL`, `BIN/DKRNL32.DLL` and `BIN/SB16.DLL` with the ones of this fork's releases, and add `BIN/MSVFW32.DLL` (HX has none).
 
 ## Use with Bare86
 
 [Bare86](https://github.com/nicolasbauw/bare86) downloads the official HX package on
-first use and checks its SHA-256. The fork's `DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL` and `DKRNL32.DLL` replace the official
+first use and checks its SHA-256. The fork's `DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL` and `SB16.DLL` replace the official
 ones in the same directory; both can be told apart by their SHA-256, given in each
 release's notes.
 
