@@ -197,10 +197,18 @@ SndFillDMABuffer proc public
 	.if (g_dwDmaFree)
 		.if (g_pSndEvent)
 			@noints
+;--- copy no more than the free space: a full part copied over a smaller free space
+;--- overwrote the sound still playing, and g_dwDmaFree, unsigned, went below 0;
+;--- from then on every waveOutWrite was copied at once and its buffer marked done
+;--- (MIDAS mixed as fast as the CPU allowed: music and its syncs ran ahead).
 			mov eax, g_dwDmaPart
+			.if (eax > g_dwDmaFree)
+				mov eax, g_dwDmaFree
+			.endif
+			push eax
 			mov g_DmaBuffer.dwSize, eax
 			invoke [g_pSndEvent], addr g_DmaBuffer, SND_FILLBUFFER
-			mov eax, [g_dwDmaPart]
+			pop eax
 			sub eax, g_DmaBuffer.dwSize
 			sub [g_dwDmaFree], eax
 			@restoreints
