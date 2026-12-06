@@ -1675,7 +1675,7 @@ UpdateWindow proc public hwnd:HWND
 	xor eax, eax
 	mov ecx, hwnd
 	jecxz exit
-	.if ([ecx].WNDOBJ.bUpdate)
+	.if ([ecx].WNDOBJ.bUpdate && ([ecx].WNDOBJ.dwStyle & WS_VISIBLE))	;an invisible window has no update region
 		invoke RemovePaintMsg, hwnd
 		invoke SendMessage, hwnd, WM_PAINT, 0, 0
 	.endif
