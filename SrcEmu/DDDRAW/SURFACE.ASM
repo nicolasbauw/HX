@@ -1965,8 +1965,7 @@ local	dwBBCnt:dword
 
 		@strace <"Create@DDSurface: this=", ebx, " DDSURFACEDESC.dwFlags=", ecx, " caps=", [esi].DDSURFACEDESC.ddsCaps.dwCaps, " width=", [esi].DDSURFACEDESC.dwWidth, " height=", [esi].DDSURFACEDESC.dwHeight, " bpp=", [esi].DDSURFACEDESC.ddpfPixelFormat.dwRGBBitCount>
 
-		test ecx, DDSD_CAPS
-		jz error2
+		;DDSD_CAPS not set: Windows still creates the surface (ddsCaps is read below)
 		.if ([esi].DDSURFACEDESC.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE)
 
 			@strace <"Create@DDSurface: primary surface">
@@ -2061,6 +2060,10 @@ endif
 			test [ebx].DDSF.ddsCaps.dwCaps, DDSCAPS_VIDEOMEMORY
 			jnz error
 @@:
+			.if (([esi].DDSURFACEDESC.dwFlags & DDSD_LPSURFACE) && [esi].DDSURFACEDESC.lpSurface)
+				;memory supplied by the application (DirectDraw 4): used as is, never freed here
+				mov eax, [esi].DDSURFACEDESC.lpSurface
+			.else
 			mov eax, [ebx].DDSF.dwHeight
 			mul [ebx].DDSF.dwWidth
 			mul [ebx].DDSF.ddpfPixelFormat.dwRGBBitCount
@@ -2075,6 +2078,7 @@ endif
 				.if (eax)
 					or [ebx].DDSF.dwFlags, FDDSF_ALLOCATED
 				.endif
+			.endif
 			.endif
 		.endif
 		mov [ebx].DDSF.lpSurface, eax
