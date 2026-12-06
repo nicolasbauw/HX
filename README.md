@@ -516,6 +516,31 @@ waited for.
 **Change.** `Src/SB16/SNDBLAST.ASM`: `SndFillDMABuffer` copies at most `g_dwDmaFree` bytes. SB16.DLL is built by
 `build-linux/build-sb16.sh` (same size as the official DLL when built from the unmodified sources).
 
+### 31. UpdateWindow sends no WM_PAINT to an invisible window (DUSER32)
+
+**Symptom.** NoExit (Takeover 99) crashed inside its `WM_PAINT` handler before showing its launcher window: the handler
+used a DirectDraw object that the program creates only after the window is shown.
+
+**Cause.** `UpdateWindow` sent `WM_PAINT` whenever the window's update flag was set, and that flag is set as soon as the
+window is created. Windows has no update region for an invisible window and sends nothing.
+
+**Change.** `SrcEmu/DUSER32/WINDOWS.ASM`: `UpdateWindow` sends `WM_PAINT` only to a window with `WS_VISIBLE`. Checked on 94
+Win32 demos that had at least 5 scenes: 92 give as many images as before, the 2 others are identical with the old DLL.
+
+### 32. DirectDraw surfaces without DDSD_CAPS, or in memory supplied by the program (DDDRAW)
+
+**Symptom.** 3hurry (Abort 99) stopped with `CreateSurface (buffer) - DDERR_OUTOFMEMORY`; once past that, it showed a
+black screen.
+
+**Cause.** The program describes its off-screen buffer with `DDSD_PITCH`, `DDSD_LPSURFACE`, width, height and pixel format,
+but not `DDSD_CAPS` in `dwFlags` (it fills `ddsCaps` anyway); `Create@DDSurface` rejected such a description, while
+DirectDraw on Windows accepts it. And `DDSD_LPSURFACE` (DirectDraw 4: the memory is the program's own) was ignored: HX
+allocated a buffer of its own, which the program never drew into.
+
+**Change.** `SrcEmu/DDDRAW/SURFACE.ASM` (`Create@DDSurface`): `DDSD_CAPS` is no longer required; with `DDSD_LPSURFACE` and a
+non-null `lpSurface` the surface uses that memory (not flagged as allocated, so it is never freed by HX). Checked on 31 of the
+94 Win32 demos above (one in three): same images as before.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
