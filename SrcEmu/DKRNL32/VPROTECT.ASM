@@ -44,6 +44,29 @@ if ?FLAT
 	jb exit
 @@:
 endif
+;--- nor the header of any loaded module (a packed DLL such as BASS.DLL
+;--- protects its own): DKRNL32 (DisableThreadLibraryCalls) and DPMILD32
+;--- write into it; Windows never does. Read-only requests skip that page.
+	.if (!eax)
+		mov ecx, lpAddr
+		and cx, 0F000h
+		.if ((word ptr [ecx] == "ZM") && ([ecx].IMAGE_DOS_HEADER.e_lfanew < 1000h - sizeof IMAGE_NT_HEADERS))
+			mov edx, [ecx].IMAGE_DOS_HEADER.e_lfanew
+			.if (dword ptr [ecx+edx] == "EP")
+				add ecx, 1000h
+				mov edx, lpAddr
+				add edx, dwSize
+				.if (edx <= ecx)
+					inc eax
+					jmp exit
+				.endif
+				sub edx, ecx
+				mov lpAddr, ecx
+				mov dwSize, edx
+				xor eax, eax
+			.endif
+		.endif
+	.endif
 	invoke VirtualSetPageAttr, lpAddr, dwSize, eax , 8
 exit:
 	@strace <"VirtualProtect(", lpAddr, ", ", dwSize, ", ", dwReqProt, ", ", pOldProt, ")=", eax>
