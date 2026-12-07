@@ -568,6 +568,20 @@ but negative for messages below 12h (`WM_PAINT` gives -3) and never 1. Windows r
 Checked: tac2 (both versions), cdx_zelig, 05-dmz_alphab and Kasparov (Elitegroup) now get further or run; same images as
 before on 30 Win32 demos that already worked and on 22 that still fail.
 
+### 35. Module headers stay writable (DKRNL32)
+
+**Symptom.** A program using a packed `BASS.DLL` (MDR's New Light demo) died at start-up with `exception C0000005` at
+`kernel32.dll+2BB2`, then a page fault in DPMILD32, both writing into the DLL's PE header.
+
+**Cause.** The packer's stub makes the DLL's header page read-only with `VirtualProtect`. HX then writes into that header:
+`DisableThreadLibraryCalls` keeps its flag in `DllCharacteristics`, and the loader updates the header too. Windows never
+writes there, so the program works on Windows. `VirtualProtect` already kept the application's own header writable, but not
+those of DLLs.
+
+**Change.** `SrcEmu/DKRNL32/VPROTECT.ASM`: a read-only request that covers a page starting with a valid `MZ`/`PE` header
+leaves that page alone (the rest of the range is protected as asked). Checked: the MDR demo runs; same images as before on
+30 Win32 demos.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
