@@ -596,7 +596,7 @@ moueventproc proc pThis:ptr DINPDEV, pEvent:ptr
 			mov ecx, eax
 			.if ([esi].DINPDEV.dwFlags & DIDF_RELAXIS)
 				sub eax, g_lPosX
-				mov g_lDiffX, eax
+				add g_lDiffX, eax	;accumulated until GetDeviceState reads it
 			.endif
 			mov g_lPosX, ecx
 			mov ecx, DIMOFS_X
@@ -607,7 +607,7 @@ moueventproc proc pThis:ptr DINPDEV, pEvent:ptr
 			mov ecx, eax
 			.if ([esi].DINPDEV.dwFlags & DIDF_RELAXIS)
 				sub eax, g_lPosY
-				mov g_lDiffY, eax
+				add g_lDiffY, eax	;accumulated until GetDeviceState reads it
 			.endif
 			mov g_lPosY, ecx
 			mov ecx, DIMOFS_Y
@@ -619,7 +619,7 @@ if 1
 			mov ecx, eax
 			.if ([esi].DINPDEV.dwFlags & DIDF_RELAXIS)
 				sub eax, g_lPosZ
-				mov g_lDiffZ, eax
+				add g_lDiffZ, eax	;accumulated until GetDeviceState reads it
 			.endif
 			mov g_lPosZ, ecx
 			mov ecx, DIMOFS_Z
@@ -737,9 +737,15 @@ GetDeviceState proc uses ebx esi pThis:ptr DINPDEV, cbData:DWORD, lpvData:LPVOID
 		mov ecx, lpvData
 		.if ([ebx].DINPDEV.bType == DIF_SYSMOU)
 			.if ([ebx].DINPDEV.dwFlags & DIDF_RELAXIS)
-				mov eax, g_lDiffX
-				mov edx, g_lDiffY
-				mov esi, g_lDiffZ
+;--- relative axes: the motion since the last call, as on Windows (the last
+;--- difference was returned again and again, a cursor drawn by the program
+;--- ran off the screen)
+				xor eax, eax
+				xchg eax, g_lDiffX
+				xor edx, edx
+				xchg edx, g_lDiffY
+				xor esi, esi
+				xchg esi, g_lDiffZ
 			.else
 				mov eax, g_lPosX
 				mov edx, g_lPosY
