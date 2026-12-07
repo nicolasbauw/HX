@@ -595,6 +595,17 @@ default button posted by DUSER32 closed it, and the program with it.
 click is posted to a modeless dialog whose template has no push button. Checked: Mutant Pouletz 2 runs; Faded stays on its
 splash screen (it waits for a mouse click); same images as before on 30 Win32 demos and on 80 that still fail.
 
+### 37. DirectDraw tells Bare86 when it refuses an interface (DDDRAW)
+
+**Purpose.** Bare86 serves wine9x's DirectDraw, which also gives Direct3D 1 to 7, to programs that ask for Direct3D; it
+looked for the Direct3D interface IDs in the executable, and missed packed ones (UPX and others), which then ran with HX's
+DirectDraw and showed nothing.
+
+**Change.** `SrcEmu/DDDRAW/DDOBJECT.ASM`: when `QueryInterface` refuses an interface, it writes 1 to port `0E4h` with `ESI`
+pointing to the requested IID. Bare86 (`--ddraw auto`, its default) restarts a program that asks for Direct3D this way with
+wine9x's DirectDraw and remembers it; on another host the port write is ignored. Checked: genesis (Mekka 2000, packed)
+restarts and shows its 3D scenes; no restart and the same results as before on 142 Win32 demos that work.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
