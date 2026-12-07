@@ -582,6 +582,19 @@ those of DLLs.
 leaves that page alone (the rest of the range is protected as asked). Checked: the MDR demo runs; same images as before on
 30 Win32 demos.
 
+### 36. Dialogs: destroyed modal dialogs end, buttonless modeless dialogs stay (DUSER32)
+
+**Symptom.** Mutant Pouletz 2 (LTP4) crashed in `GetDlgItem` right after its setup dialog; oror's Faded quit at once.
+
+**Cause.** The dialog procedure of Mutant Pouletz 2 destroys its own window (instead of `EndDialog`) and starts the demo
+from there; the dialog was not seen as ended (`WM_NCDESTROY`, the message checked, is never sent by HX) and DUSER32 went on
+"clicking" the buttons of a freed window. Faded's MFC dialog is a splash screen holding only a bitmap: the click on its
+default button posted by DUSER32 closed it, and the program with it.
+
+**Change.** `SrcEmu/DUSER32/Dlgbox.asm`: a modal dialog whose window gets `WM_DESTROY` has ended, as on Windows; no default
+click is posted to a modeless dialog whose template has no push button. Checked: Mutant Pouletz 2 runs; Faded stays on its
+splash screen (it waits for a mouse click); same images as before on 30 Win32 demos and on 80 that still fail.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
