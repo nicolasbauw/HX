@@ -7,4 +7,8 @@ EXPORTS
  DirectSoundCreate         @1
  DirectSoundEnumerateA     @2
  DllGetClassObject         @5
-
+ DirectSoundEnumerateW @3
+ DirectSoundCaptureEnumerateA @7
+ DirectSoundCaptureEnumerateW @8
+ DirectSoundCreate8 @11
+ DirectSoundCaptureCreate8 @12

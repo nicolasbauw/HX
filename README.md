@@ -541,6 +541,20 @@ allocated a buffer of its own, which the program never drew into.
 non-null `lpSurface` the surface uses that memory (not flagged as allocated, so it is never freed by HX). Checked on 31 of the
 94 Win32 demos above (one in three): same images as before.
 
+### 33. DirectX 8 entry points of DSOUND, and DINPUT8.DLL (DSOUND, DINPUT8)
+
+**Symptom.** Programs written for DirectX 8 stopped at start-up with `import not found: 0000000B` / `Unable to load ordinal:
+7 (DSOUND.dll)` (farbrausch's fr-008, Kassiopeia), or `DINPUT8.dll: cannot load PE file` (fr-020, adrenalin).
+
+**Cause.** `DSOUND.DLL` exported only five of the DirectSound ordinals; DirectX 8 programs import `DirectSoundCreate8` (11),
+`DirectSoundCaptureEnumerateA` (7)... by ordinal. There was no `DINPUT8.DLL` at all.
+
+**Change.** `SrcEmu/DSOUND`: `DirectSoundEnumerateW` (3), `DirectSoundCaptureEnumerateA` (7), `DirectSoundCaptureEnumerateW` (8),
+`DirectSoundCreate8` (11, same object as `DirectSoundCreate`), `DirectSoundCaptureCreate8` (12). New `SrcEmu/DINPUT8`:
+`DirectInput8Create` hands out the DirectInput 7 object of `DINPUT.DLL` (the first methods of IDirectInput8 and of its devices
+are those of version 7: keyboard and mouse work). Checked: fr-008 and Kassiopeia now run; adrenalin loads (black screen: OpenGL
+extensions); fr-020 goes on to `OLEPRO32.DLL` (missing OLE32 imports).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

@@ -26,5 +26,13 @@ DirectSoundCaptureCreate proc public lpcGUID:REFGUID, lplpDSC:ptr LPDIRECTSOUNDC
 
 DirectSoundCaptureCreate endp
 
+DirectSoundCaptureCreate8 proc public lpcGUID:REFGUID, lplpDSC:ptr LPDIRECTSOUNDCAPTURE, lpUnkOuter:ptr
+
+	invoke DirectSoundCaptureCreate, lpcGUID, lplpDSC, lpUnkOuter
+	ret
+	align 4
+
+DirectSoundCaptureCreate8 endp
+
 	END
 

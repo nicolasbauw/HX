@@ -1,0 +1,5 @@
+LIBRARY
+
+
+EXPORTS
+ DirectInput8Create  @1

@@ -96,6 +96,16 @@ exit:
 		align 4
 DirectSoundCreate endp
 
+
+DirectSoundCreate8 proc public pGUID:ptr, pDS:ptr dword, pIUnknown:ptr
+
+		;--- DirectX 8 entry point: IDirectSound8 has the same methods as IDirectSound
+		invoke DirectSoundCreate, pGUID, pDS, pIUnknown
+		@strace <"DirectSoundCreate8(", pGUID, ", ", pDS, ", ", pIUnknown, ")=", eax>
+		ret
+		align 4
+DirectSoundCreate8 endp
+
 QueryInterface proc uses esi edi ebx pThis:ptr DSOBJ, pIID:dword, pObj:dword
 
 		mov edx, pThis

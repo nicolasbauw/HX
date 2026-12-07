@@ -35,5 +35,30 @@ done:
 	align 4
 DirectSoundEnumerateA endp
 
-	END
+	
 
+;--- DirectSoundEnumerateW (@3), DirectSoundCaptureEnumerateA (@7) and ...W (@8): no capture device; the W variant of the
+;--- playback enumeration reports nothing (programs that enumerate usually fall back to the default device).
+
+DirectSoundEnumerateW proc public lpDSEnumCallback:LPDSENUMCALLBACK, lpContext:dword
+	mov eax, DS_OK
+	@strace <"DirectSoundEnumerateW(", lpDSEnumCallback, ", ", lpContext, ")=", eax>
+	ret
+	align 4
+DirectSoundEnumerateW endp
+
+DirectSoundCaptureEnumerateA proc public lpDSEnumCallback:LPDSENUMCALLBACK, lpContext:dword
+	mov eax, DS_OK
+	@strace <"DirectSoundCaptureEnumerateA(", lpDSEnumCallback, ", ", lpContext, ")=", eax>
+	ret
+	align 4
+DirectSoundCaptureEnumerateA endp
+
+DirectSoundCaptureEnumerateW proc public lpDSEnumCallback:LPDSENUMCALLBACK, lpContext:dword
+	mov eax, DS_OK
+	@strace <"DirectSoundCaptureEnumerateW(", lpDSEnumCallback, ", ", lpContext, ")=", eax>
+	ret
+	align 4
+DirectSoundCaptureEnumerateW endp
+
+	END
