@@ -38,6 +38,7 @@ endif
 ?MAXCHECKS	equ 32
 ?BUTTON		equ 80h		;atom of the class "BUTTON" in templates
 ?DEFPUSH	equ 1		;BS_DEFPUSHBUTTON
+?ANYPUSH	equ 0FFh	;_DlgScanButtons: any push button (1 if found)
 ?SETFONT	equ 40h		;DS_SETFONT
 ?BMGETCHECK	equ 0F0h
 ?BMSETCHECK	equ 0F1h
@@ -616,7 +617,10 @@ local	dwId:dword
 			.endif
 			.if ((word ptr [esi] == 0FFFFh) && (word ptr [esi+2] == ?BUTTON))
 				and edx, 0Fh
-				.if (edx == dwKind)
+				.if ((dwKind == ?ANYPUSH) && (edx <= ?DEFPUSH))
+					mov dwId, 1	;the template has a push button
+					jmp done
+				.elseif (edx == dwKind)
 					.if ((edx == ?DEFPUSH) || ((ebx != IDOK) && (ebx != IDCANCEL) && (ebx != 0FFFFh)))
 						mov dwId, ebx
 						jmp done
@@ -768,6 +772,16 @@ _CreateModeless proc uses ebx pTemplate:dword, hwndParent:dword, lpDialogProc:dw
 		invoke _DlgCreateControls, pTemplate
 		invoke SendMessageA, [ebx].DLGSTATE.hDlg, WM_INITDIALOG, 0, dwInitParm
 		mov eax, [ebx].DLGSTATE.hDlg
+;--- a template without any push button (a splash screen made of a bitmap: oror's
+;--- Faded) is never closed by the user: nothing is posted to it
+		.if (pTemplate)
+			invoke _DlgScanButtons, pTemplate, ?ANYPUSH
+			.if (!eax)
+				mov eax, [ebx].DLGSTATE.hDlg
+				jmp done
+			.endif
+			mov eax, [ebx].DLGSTATE.hDlg
+		.endif
 		.if (eax)
 			invoke _DlgDefButton, pTemplate
 			push eax
