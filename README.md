@@ -606,6 +606,18 @@ pointing to the requested IID. Bare86 (`--ddraw auto`, its default) restarts a p
 wine9x's DirectDraw and remembers it; on another host the port write is ignored. Checked: genesis (Mekka 2000, packed)
 restarts and shows its 3D scenes; no restart and the same results as before on 142 Win32 demos that work.
 
+### 38. DirectInput: relative mouse axes give the motion since the last call (DINPUT)
+
+**Symptom.** amuQ's Evolution (Assembly 99) stays on its DSYS2 setup screen: the cursor it draws itself runs off the
+screen as soon as the mouse moves, and "Launch the demo" cannot be clicked.
+
+**Cause.** With relative axes (`DIDF_RELAXIS`), `GetDeviceState` returned the last difference of the mouse position, again
+and again until the next mouse event; on Windows it returns the motion since the previous call.
+
+**Change.** `SrcEmu/DINPUT/DINPDEV.ASM`: the mouse event procedure adds each difference to a total, which `GetDeviceState`
+returns and resets. Checked: Evolution follows the mouse and starts with a click on its button; same images as before on
+12 Win32 demos that load DINPUT.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
