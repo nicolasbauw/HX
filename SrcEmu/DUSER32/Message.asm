@@ -773,7 +773,11 @@ GetMessageA proc public pMsg:dword, hWnd:dword, dwMin:dword, dwMax:dword
 	.endif
 	invoke GetQueueMsg, pMsg, hWnd, PM_REMOVE, INFINITE
 got_msg:
+;--- Windows returns exactly TRUE (1) for any message but WM_QUIT; some
+;--- programs test "== 1" (tac2 leaves its message loop otherwise)
 	sub eax, WM_QUIT
+	setnz al
+	movzx eax, al
 ifdef _DEBUG
 	mov edx, pMsg
 	@strace <"GetMessageA: msg content: ", [edx].MSG.hwnd, " ", [edx].MSG.message, " ", [edx].MSG.wParam, " ", [edx].MSG.lParam>
