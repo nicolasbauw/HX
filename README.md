@@ -555,6 +555,19 @@ non-null `lpSurface` the surface uses that memory (not flagged as allocated, so 
 are those of version 7: keyboard and mouse work). Checked: fr-008 and Kassiopeia now run; adrenalin loads (black screen: OpenGL
 extensions); fr-020 goes on to `OLEPRO32.DLL` (missing OLE32 imports).
 
+### 34. `GetMessageA` returns exactly TRUE (DUSER32)
+
+**Symptom.** Some programs quit at once without an image after setting the display mode (Trax 2K's tac2: `SetDisplayMode`,
+then `DirectDraw::Release` and exit), or stayed on a black screen.
+
+**Cause.** `GetMessageA` returned the message number minus `WM_QUIT`: non-zero for any message but `WM_QUIT`, as documented,
+but negative for messages below 12h (`WM_PAINT` gives -3) and never 1. Windows returns exactly 1; tac2 loops while
+`GetMessage(...) == 1`, and the common `while (GetMessage(...) > 0)` stops on the first `WM_PAINT` as well.
+
+**Change.** `SrcEmu/DUSER32/Message.asm` (`GetMessageA`, hence `GetMessageW`): 1 for any message but `WM_QUIT`, 0 for `WM_QUIT`.
+Checked: tac2 (both versions), cdx_zelig, 05-dmz_alphab and Kasparov (Elitegroup) now get further or run; same images as
+before on 30 Win32 demos that already worked and on 22 that still fail.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
