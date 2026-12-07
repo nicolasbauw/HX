@@ -436,6 +436,13 @@ if ?DD7
 	repz cmpsd
 	jz found2
 endif
+;--- tell the host (Bare86, port 0E4h, notice 1: interface refused, ESI = its IID):
+;--- with "--ddraw auto" it restarts a program that asks for Direct3D 1-7 with
+;--- wine9x's DirectDraw (packed executables, where the IIDs cannot be seen)
+	mov esi,pIID
+	mov al,1
+	out 0E4h,al
+	mov edx, pThis
 	mov ecx,pObj
 	mov dword ptr [ecx],0
 ;	mov eax,DDERR_INVALIDOBJECT
