@@ -687,6 +687,32 @@ filter calls `IsChild(filter window, message window)`. Checked: the setup window
 itself with its defaults (the demo then stays black under wine9x's Direct3D, another matter); on 213 Win32 demos,
 10 show more scenes than with .39, none fewer.
 
+### 45. A mouse click on a standard button (DUSER32)
+
+**Symptom.** Al Castone (The Moose Brothers, Dreamhack 1999) stays on its setup window: a click on its "GO!!" button
+does nothing.
+
+**Cause.** The program creates owner-drawn `BUTTON` windows and subclasses them; its "GO!!" waits for the
+`WM_COMMAND` (`BN_CLICKED`) that the button class of Windows sends to the parent when the button is pressed and
+released with the mouse. The standard controls of HX (item 18) passed the mouse messages to `DefWindowProc`.
+
+**Change.** `SrcEmu/DUSER32/Dlgbox.asm`: a `BUTTON` pressed (`WM_LBUTTONDOWN`) then released (`WM_LBUTTONUP`) checks
+itself if it is an "auto" check box, 3-state box or radio button, then sends `BN_CLICKED` to its parent.
+
+### 46. A display mode change resizes maximized windows (DUSER32)
+
+**Symptom.** No Exit (Nomad, Takeover 1999) crashes in DirectDraw (`Blt`) just after its launcher.
+
+**Cause.** Its main window is maximized while the desktop is 800x600, then the program switches to 320x240 and
+blits with the size it got from `WM_SIZE`: 800x600, past the end of its 320x240 surfaces. On Windows, a mode change
+resizes maximized windows to the new screen, and the program gets a new `WM_SIZE`.
+
+**Change.** `SrcEmu/DUSER32/dispres.asm`: after a mode change, `ChangeDisplaySettingsA` gives each maximized top-level
+window the size of the new screen (`SetWindowPos`, hence `WM_SIZE`). Checked: No Exit passes its launcher and the
+mode change (it then stays on its logo, another matter). Al Castone runs after a scripted click on "GO!!". On 213
+Win32 demos, no demo does worse than with .40 (differences checked by repeated runs: timing, and an intermittent
+crash of 3s-money that .40 has too).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
