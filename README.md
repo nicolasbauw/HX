@@ -746,6 +746,27 @@ and Your Daily Horoscope (Lobotomia 2002) were frozen the same way and now run; 
 Cleanup (Kvasigen, Xenox 2001) throws and catches a C++ exception at start: its error box (“…not enough memory”), which
 stayed frozen behind the lock, now shows and the demo quits.
 
+### 49. Programs that declare a tiny stack (DPMILD32)
+
+**Symptom.** The Demoscene Karaoke (Throb, MindSource 2001) stops in the loader with a page fault (exception 0E) just
+below the bottom of its stack.
+
+**Cause.** Its header (packed with UPX 0.84) reserves 512 bytes of stack. Windows rounds the reserve up to its
+allocation granularity, 64 kB; DPMILD32 took it as it is.
+
+**Change.** `Src/DPMILDR/PELOAD.ASM`: the stack reserved for a program is at least 64 kB. Checked: the Karaoke loads
+and shows its loading screen (it then stops on an x87 exception, not explained).
+
+### 50. `SendMessage` to a handle that cannot be read (DUSER32)
+
+**Symptom.** Trial & Error (Remedy 2002) shows a box “Error.” at start.
+
+**Cause.** The demo sends a message to a handle that is not a window (4024DEE9h, outside memory); the check of item
+39 (is it a window?) reads the handle's type and faults itself. Windows just fails the call.
+
+**Change.** `SrcEmu/DUSER32/Message.asm` and `WINDOWS.ASM`: `SendMessageA` and `IsWindow` first check that the handle
+can be read (`IsBadReadPtr`). Checked: Trial & Error runs.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
