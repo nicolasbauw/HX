@@ -46,6 +46,10 @@ SetTimer proc public uses ebx hwnd:DWORD, nIDEvent:DWORD, uElapse:DWORD, lpTimer
         mov ebx, ecx
         @serialize_exit
         mov ecx, nIDEvent
+        .if (!hwnd)
+;--- no window: the id is the one returned (KillTimer(NULL, id), WM_TIMER wParam)
+            mov ecx, ebx
+        .endif
         mov [ebx].UTIMER.dwID, ecx
         mov ecx, hwnd
         mov [ebx].UTIMER.hwnd, ecx
@@ -67,7 +71,11 @@ timerfound:
 			mov [ebx].UTIMER.time.dwLowDateTime, eax
 			mov [ebx].UTIMER.time.dwHighDateTime, edx
             invoke SetWaitableTimer, [ebx].UTIMER.hTimer, addr [ebx].UTIMER.time, 0, NULL, 0, 0
-            mov eax, ebx
+;--- like Windows: with a window, the return value is nIDEvent (programs compare it)
+            mov eax, [ebx].UTIMER.dwID
+            .if (!eax)
+                inc eax
+            .endif
         .else
             invoke KillTimer, ebx, [ebx].UTIMER.dwID
             xor eax, eax
