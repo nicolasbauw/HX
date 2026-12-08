@@ -110,6 +110,7 @@ g_hwndLock		dd 0		;locked window (LockWindowUpdate)
 	public g_hwndCapture
 
 externdef g_SysMenu:MENUOBJ
+IsBadReadPtr proto stdcall :ptr, :dword
 
 _ClearOutsideRegion proto hwnd:dword
 _CallCbtCreate proto hwnd:dword, lpcs:ptr
@@ -692,8 +693,15 @@ IsIconic endp
 IsWindow proc public hWnd:dword
 		xor eax, eax
 		mov ecx, hWnd
-		.if (ecx && ([ecx].WNDOBJ.dwType == USER_TYPE_HWND))
-			inc eax
+		.if (ecx)
+			lea ecx, [ecx].WNDOBJ.dwType
+			invoke IsBadReadPtr, ecx, 4
+			mov ecx, hWnd
+			.if ((!eax) && ([ecx].WNDOBJ.dwType == USER_TYPE_HWND))
+				inc eax
+			.else
+				xor eax, eax
+			.endif
 		.endif
 		@strace <"IsWindow(", hWnd, ")=", eax>
 		ret

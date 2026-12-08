@@ -42,6 +42,7 @@ externdef g_keytoggle:dword
 
 externdef g_pWindows:DWORD
 externdef g_hwndCapture:DWORD
+IsBadReadPtr proto stdcall :ptr, :dword
 
 EVNTQUEUE struct
 hEvent	dd ?
@@ -160,8 +161,15 @@ SendMessageA proc public hWnd:dword,message:dword,wParam:dword,lParam:dword
 			invoke [eax].WNDOBJ.WndProc, eax, message, wParam, lParam
 			pop eax
 		.endw
-	.elseif (eax && ([eax].WNDOBJ.dwType == USER_TYPE_HWND))
-		invoke [eax].WNDOBJ.WndProc, eax, message, wParam, lParam
+	.elseif (eax)
+		lea ecx, [eax].WNDOBJ.dwType
+		invoke IsBadReadPtr, ecx, 4	;a stale or random handle must not fault
+		mov ecx, hWnd
+		.if ((!eax) && ([ecx].WNDOBJ.dwType == USER_TYPE_HWND))
+			invoke [ecx].WNDOBJ.WndProc, ecx, message, wParam, lParam
+		.else
+			xor eax, eax
+		.endif
 	.else
 ;--- not a window (like Windows: fail, don't call through garbage)
 		xor eax, eax
