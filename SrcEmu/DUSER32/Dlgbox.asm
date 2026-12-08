@@ -224,6 +224,25 @@ done:
 		align 4
 _CtlFind endp
 
+;--- combo box: its text is the selected item (GetWindowText, MFC's DDX_CBString), "" if none
+
+_CtlSelText proc hWnd:dword, dwIndex:dword
+		invoke GetWindowLongA, hWnd, CTL_COUNT
+		mov ecx, dwIndex
+		mov edx, CStr("")
+		.if (ecx < eax)
+			push ecx
+			invoke GetWindowLongA, hWnd, CTL_ITEMS
+			pop ecx
+			.if (eax && dword ptr [eax+ecx*8])
+				mov edx, [eax+ecx*8]
+			.endif
+		.endif
+		invoke SetWindowTextA, hWnd, edx
+		ret
+		align 4
+_CtlSelText endp
+
 _CtlWndProc proc uses ebx esi hWnd:dword, msg:dword, wParam:dword, lParam:dword
 
 		mov eax, msg
@@ -278,6 +297,9 @@ _CtlWndProc proc uses ebx esi hWnd:dword, msg:dword, wParam:dword, lParam:dword
 				mov ebx, -1
 			.endif
 			invoke SetWindowLongA, hWnd, CTL_CURSEL, ebx
+			.if (msg == 14Eh)
+				invoke _CtlSelText, hWnd, ebx
+			.endif
 			mov eax, ebx
 		.elseif ((eax == 14Bh) || (eax == 184h))	;CB_RESETCONTENT, LB_RESETCONTENT
 			invoke SetWindowLongA, hWnd, CTL_COUNT, 0
@@ -338,6 +360,9 @@ _CtlWndProc proc uses ebx esi hWnd:dword, msg:dword, wParam:dword, lParam:dword
 			.if (eax != -1)
 				push eax
 				invoke SetWindowLongA, hWnd, CTL_CURSEL, eax
+				.if (msg == 14Dh)
+					invoke _CtlSelText, hWnd, [esp]
+				.endif
 				pop eax
 			.endif
 		.elseif (eax == 400h)				;TBM_GETPOS
