@@ -160,8 +160,11 @@ SendMessageA proc public hWnd:dword,message:dword,wParam:dword,lParam:dword
 			invoke [eax].WNDOBJ.WndProc, eax, message, wParam, lParam
 			pop eax
 		.endw
-	.elseif (eax)
+	.elseif (eax && ([eax].WNDOBJ.dwType == USER_TYPE_HWND))
 		invoke [eax].WNDOBJ.WndProc, eax, message, wParam, lParam
+	.else
+;--- not a window (like Windows: fail, don't call through garbage)
+		xor eax, eax
 	.endif
 	@strace <"SendMessageA(", hWnd, ", ", message, ", ", wParam, ", ", lParam, ")=", eax>
 	ret
