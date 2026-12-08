@@ -56,7 +56,10 @@ CTL_CURSEL	equ 4
 CTL_COUNT	equ 8
 CTL_ITEMS	equ 12		;?MAXITEMS * (pszText, dwData)
 CTL_POS		equ 16
-CTL_EXTRA	equ 20
+CTL_FLAGS	equ 20		;standard controls: CF_BUTTON, CF_PRESSED
+CTL_EXTRA	equ 24
+CF_BUTTON	equ 1		;window of the class BUTTON
+CF_PRESSED	equ 2		;left button pressed on it
 ?AUTOCLICK	equ 7FF0h	;private message of the standard controls: the default button clicks itself
 
 DLGSTATE struct
@@ -407,7 +410,49 @@ _StdCtlWndProc proc hWnd:dword, msg:dword, wParam:dword, lParam:dword
 					invoke PostMessageA, hWnd, ?AUTOCLICK, 0, 0
 				.endif
 			.endif
+			mov ecx, lParam
+			mov edx, [ecx+40]		;CREATESTRUCT.lpszClass
+			.if (edx >= 10000h)
+				invoke lstrcmpi, edx, CStr("BUTTON")
+				.if (!eax)
+					invoke SetWindowLongA, hWnd, CTL_FLAGS, CF_BUTTON
+				.endif
+			.endif
 			invoke SetWindowLongA, hWnd, CTL_CURSEL, -1
+			xor eax, eax
+;--- a button clicked with the mouse (pressed, then released on it) checks itself if it is an
+;--- "auto" check box or radio button and sends BN_CLICKED to its parent, as on Windows
+		.elseif ((msg == WM_LBUTTONDOWN) || (msg == WM_LBUTTONDBLCLK))
+			invoke GetWindowLongA, hWnd, CTL_FLAGS
+			.if (eax & CF_BUTTON)
+				or eax, CF_PRESSED
+				invoke SetWindowLongA, hWnd, CTL_FLAGS, eax
+			.endif
+			xor eax, eax
+		.elseif (msg == WM_LBUTTONUP)
+			invoke GetWindowLongA, hWnd, CTL_FLAGS
+			.if (eax & CF_PRESSED)
+				and eax, not CF_PRESSED
+				invoke SetWindowLongA, hWnd, CTL_FLAGS, eax
+				mov ecx, hWnd
+				mov eax, [ecx].WNDOBJ.dwStyle
+				and eax, 0Fh
+				.if ((eax == 3) || (eax == 6))	;BS_AUTOCHECKBOX, BS_AUTO3STATE
+					push eax
+					invoke GetWindowLongA, hWnd, CTL_CHECK
+					pop ecx
+					inc eax
+					.if ((ecx == 3) && (eax > 1)) || (eax > 2)
+						xor eax, eax
+					.endif
+					invoke SetWindowLongA, hWnd, CTL_CHECK, eax
+				.elseif (eax == 9)			;BS_AUTORADIOBUTTON
+					invoke SetWindowLongA, hWnd, CTL_CHECK, 1
+				.endif
+				mov ecx, hWnd
+				movzx eax, word ptr [ecx].WNDOBJ.hMenu	;id, BN_CLICKED = 0
+				invoke SendMessageA, [ecx].WNDOBJ.hwndParent, WM_COMMAND, eax, hWnd
+			.endif
 			xor eax, eax
 		.elseif (msg == ?AUTOCLICK)
 			mov ecx, hWnd
