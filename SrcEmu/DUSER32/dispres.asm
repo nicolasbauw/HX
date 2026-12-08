@@ -113,6 +113,8 @@ ClearScreenBkGnd endp
 ;--- - DirectDraw::SetDisplayMode()
 ;--- - DirectDraw::RestoreDisplayMode()
 
+externdef g_pWindows:DWORD
+
 ChangeDisplaySettingsA proc public uses ebx esi lpDevMode:ptr DEVMODEA, dwFlags:DWORD
 
 		invoke _GetVesaProcs
@@ -170,6 +172,16 @@ endif
 				shl edx, 16
 				mov dx, word ptr [ebx].DEVMODEA.dmPelsWidth
 				invoke SendMessage, HWND_BROADCAST, WM_DISPLAYCHANGE, esi, edx
+;--- as on Windows, a maximized top-level window takes the size of the new screen (WM_SIZE):
+;--- a program that sized its blits from WM_SIZE no longer uses the old mode's size
+				mov esi, g_pWindows
+				.while (esi)
+					.if ([esi].WNDOBJ.dwStyle & WS_MAXIMIZE)
+						mov edx, lpDevMode
+						invoke SetWindowPos, esi, 0, 0, 0, [edx].DEVMODEA.dmPelsWidth, [edx].DEVMODEA.dmPelsHeight, SWP_NOZORDER or SWP_NOACTIVATE
+					.endif
+					mov esi, [esi].WNDOBJ.pNext
+				.endw
 				.if (g_hwndActive)
 					invoke InvalidateRect, g_hwndActive, 0, 1
 				.endif
