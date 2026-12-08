@@ -423,6 +423,7 @@ PF_TERMINATING	equ 0001h
 PF_LOCKED		equ 0002h	;1=no thread switches allowed
 PF_TERMINATED	equ 0004h
 PF_CON_ATTACHED	equ 0008h	;1=console is attached
+PF_EXCLOCK		equ 0010h	;1=PF_LOCKED set by the exception dispatcher (released by RtlUnwind)
 
 SOCKET struct
 			SYNCOBJECT <>

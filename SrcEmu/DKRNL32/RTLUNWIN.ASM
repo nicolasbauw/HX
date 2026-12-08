@@ -58,6 +58,15 @@ local	_er:EXCEPTION_RECORD
 		mov [ecx].EXCEPTION_RECORD.ExceptionFlags, _EH_UNWINDING or _EH_EXIT_UNWIND
 	.endif
 
+	;--- an exception handler that unwinds takes over: the exception dispatcher
+	;--- (except.asm) will not get control back to clear PF_LOCKED (C++ catch,
+	;--- __except); without this, no thread switch ever happens again.
+	.if (TargetFrame)
+		invoke GetCurrentProcess
+		.if ([eax].PROCESS.wFlags & PF_EXCLOCK)
+			and byte ptr [eax].PROCESS.wFlags, not (PF_LOCKED or PF_EXCLOCK)
+		.endif
+	.endif
 	mov edi, fs:[THREAD_INFORMATION_BLOCK.pvExcept]
 	.while ((edi != -1) && (edi != TargetFrame))
 		@strace <"RtlUnwind: calling exc handler ", [edi].EXCEPTION_REGISTRATION.ExceptionHandler, ", edi=", edi, ", esp=", esp >

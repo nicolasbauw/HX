@@ -861,7 +861,7 @@ endif
 	call _SaveContext
 
 	invoke GetCurrentProcess
-	or byte ptr [eax].PROCESS.wFlags, PF_LOCKED
+	or byte ptr [eax].PROCESS.wFlags, PF_LOCKED or PF_EXCLOCK
         
 	mov eax, except.dwExcNo
 	.if (eax >= STATUS_FLOAT_DENORMAL_OPERAND) && (eax <= STATUS_FLOAT_UNDERFLOW)
@@ -982,7 +982,7 @@ done:
 	push eax
 	invoke GetCurrentProcess
 	cli
-	and byte ptr [eax].PROCESS.wFlags, not PF_LOCKED
+	and byte ptr [eax].PROCESS.wFlags, not (PF_LOCKED or PF_EXCLOCK)
 	call _LoadContext
 	align 4
 
