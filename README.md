@@ -618,6 +618,27 @@ and again until the next mouse event; on Windows it returns the motion since the
 returns and resets. Checked: Evolution follows the mouse and starts with a click on its button; same images as before on
 12 Win32 demos that load DINPUT.
 
+### 39. SendMessage to a handle that is not a window does nothing (DUSER32)
+
+**Symptom.** Glon 2.43 (Takeover 2001) and r0x (Remedy 2000) end at once; Rapsody (Cocoon, LTP4) crashes while loading,
+with an exception at an address in no module.
+
+**Cause.** `SendMessageA` called the window procedure stored in whatever the handle pointed to. These programs send a
+message to a handle that is not a window (a stale or uninitialised value); on Windows the call fails and nothing happens.
+
+**Change.** `SrcEmu/DUSER32/Message.asm`: `SendMessageA` checks the window type, as `IsWindow` does, and returns 0 for a
+handle that is not a window. Checked: Glon 2.43 and r0x run; Rapsody loads and plays (given its registry settings); same
+images as before on 142 Win32 demos.
+
+### 40. Context help ids, so that MFC42 6.0 loads (DUSER32)
+
+**Symptom.** Programs built with Visual C++ 6.0 and MFC stop at once: `import not found: SetWindowContextHelpId`, MFC42.DLL
+cannot be loaded.
+
+**Change.** `SrcEmu/DUSER32/WINHELP.ASM`: `SetWindowContextHelpId` (does nothing, returns TRUE) and
+`GetWindowContextHelpId` (returns 0); there is no context help under HX. Checked: MFC42.DLL 6.00.8665 loads (Nature Suxx,
+Mekka 2000, reaches its own configuration check); same images as before on 142 Win32 demos.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
