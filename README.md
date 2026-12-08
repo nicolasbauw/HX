@@ -729,6 +729,23 @@ on Windows. `SrcEmu/DUSER32/WINDOWS.ASM`: `SetActiveWindow` takes the visibility
 previously active one. Checked: Mind Stamp runs (in 512x384x24, its default); on 213 Win32 demos, none does worse
 than with .41 (differences checked by repeated runs: timing, and intermittent crashes that .41 has too).
 
+### 48. Thread switches stop for good after a caught C++ exception (DKRNL32)
+
+**Symptom.** Esanssi (Ambiance 2000) shows the first piece of its puzzle and nothing more; its music (BASS) loops on
+the same few milliseconds.
+
+**Cause.** While it dispatches an exception, `EXCEPT.ASM` marks the process `PF_LOCKED` (no thread switch), and clears
+the mark when the handler returns. A handler that takes the exception over (a C++ `catch`, `__except`) calls
+`RtlUnwind` and resumes elsewhere: it never returns, and the mark stayed for the rest of the run. Here OpenPTC throws
+and catches one C++ exception at start; from then on the WINMM timer thread, which drives BASS, never ran again.
+
+**Change.** `SrcEmu/DKRNL32/EXCEPT.ASM` marks that lock as its own (new process flag `PF_EXCLOCK`,
+`DKRNL32.INC`); `SrcEmu/DKRNL32/RTLUNWIN.ASM`: `RtlUnwind` with a target frame releases that lock, as the dispatch is
+then over. Checked: Esanssi plays and builds its puzzle; Furious, Superstar (Dreamhack 1999), Back Then (Ukonx 2000)
+and Your Daily Horoscope (Lobotomia 2002) were frozen the same way and now run; on 20 Win32 demos, no difference.
+Cleanup (Kvasigen, Xenox 2001) throws and catches a C++ exception at start: its error box (“…not enough memory”), which
+stayed frozen behind the lock, now shows and the demo quits.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
