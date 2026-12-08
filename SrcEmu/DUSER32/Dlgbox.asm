@@ -57,6 +57,7 @@ CTL_COUNT	equ 8
 CTL_ITEMS	equ 12		;?MAXITEMS * (pszText, dwData)
 CTL_POS		equ 16
 CTL_EXTRA	equ 20
+?AUTOCLICK	equ 7FF0h	;private message of the standard controls: the default button clicks itself
 
 DLGSTATE struct
 pPrev		dd ?		;enclosing modal dialog / next modeless dialog
@@ -402,12 +403,16 @@ _StdCtlWndProc proc hWnd:dword, msg:dword, wParam:dword, lParam:dword
 			.if ((eax == ?DEFPUSH) && (dword ptr [ecx+12]) && (edx >= 10000h))
 				invoke lstrcmpi, edx, CStr("BUTTON")
 				.if (!eax)
-					mov ecx, lParam
-					movzx eax, word ptr [ecx+8]	;id (hMenu), BN_CLICKED = 0
-					invoke PostMessageA, dword ptr [ecx+12], WM_COMMAND, eax, hWnd
+;--- the id is read when this message arrives: a program may set it after CreateWindowEx (GWL_ID)
+					invoke PostMessageA, hWnd, ?AUTOCLICK, 0, 0
 				.endif
 			.endif
 			invoke SetWindowLongA, hWnd, CTL_CURSEL, -1
+			xor eax, eax
+		.elseif (msg == ?AUTOCLICK)
+			mov ecx, hWnd
+			movzx eax, word ptr [ecx].WNDOBJ.hMenu	;id, BN_CLICKED = 0
+			invoke PostMessageA, [ecx].WNDOBJ.hwndParent, WM_COMMAND, eax, hWnd
 			xor eax, eax
 		.else
 			invoke _CtlWndProc, hWnd, msg, wParam, lParam
