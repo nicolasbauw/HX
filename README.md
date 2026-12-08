@@ -661,6 +661,32 @@ empty text.
 **Change.** `SrcEmu/DUSER32/Dlgbox.asm`: `CB_SETCURSEL` and `CB_SELECTSTRING` set the control's text to the selected
 item (empty when there is none). Checked: Run Away runs; same images as before on 213 Win32 demos.
 
+### 43. Control ids set with `SetWindowLong(GWL_ID)` (DUSER32)
+
+**Symptom.** The Booze Mooses (TMB & Ahnion, Dreamhack 2000) shows an empty grey setup window and goes no further.
+
+**Cause.** The program creates its setup controls with `CreateWindowExA` and gives them their ids afterwards with
+`SetWindowLongA(GWL_ID)`. HX's `SetWindowLong` did not know `GWL_ID` (-12): the ids stayed 0, `GetDlgItem` found no
+control, and the automatic click of the default button (item 18) sent `WM_COMMAND` with id 0.
+
+**Change.** `SrcEmu/DUSER32/WINDOWS.ASM`: `GWL_ID` reads and writes the window's `hMenu` field, where HX keeps the
+control id. `SrcEmu/DUSER32/Dlgbox.asm`: the default button posts itself a private message and reads its id when
+that message arrives, so an id set after `CreateWindowEx` is the one sent.
+
+### 44. Posted messages lost after a removed `WM_PAINT` (DUSER32)
+
+**Symptom.** Same program: even with the right id, the click of its default button never reached its window.
+
+**Cause.** `RemovePaintMsg` (called by `UpdateWindow`, `ValidateRect`...) compacts the message queue to take a
+window's `WM_PAINT` out, but its `rep movsd` copied in the wrong direction: the `WM_PAINT` stayed and the message
+after it was overwritten. Besides, the window filter of `PeekMessage`/`GetMessage` called `IsChild` with its two
+arguments swapped, so a message for a child of the filter window was not returned.
+
+**Change.** `SrcEmu/DUSER32/Message.asm`: the kept messages are copied towards the start of the queue, and the
+filter calls `IsChild(filter window, message window)`. Checked: the setup window of The Booze Mooses now closes by
+itself with its defaults (the demo then stays black under wine9x's Direct3D, another matter); on 213 Win32 demos,
+10 show more scenes than with .39, none fewer.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
