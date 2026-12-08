@@ -711,6 +711,15 @@ if ?NOGUIAPPS
 	jnc @F
 	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, eax
 @@:
+
+;--- Windows rounds the reserved stack up to its allocation granularity (64 kB):
+;--- some packed programs (UPX 0.84) declare a stack of 512 bytes only.
+
+	mov eax,10000h
+	cmp eax,[edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve
+	jbe @F
+	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, eax
+@@:
 	@printf <"LoadPEModule: pTaskStk=%X DPMILDR=%X",lf>, cs:[wTDStk], cs:wEnvFlgs
 	cmp cs:[wTDStk],offset starttaskstk
 	jz @F
