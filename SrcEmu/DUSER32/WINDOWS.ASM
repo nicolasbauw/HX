@@ -1291,7 +1291,15 @@ endif
 		jz exit2
 		.if (g_hwndActive)
 			mov ecx, g_hwndActive
-			mov edx, [ecx].WNDOBJ.dwStyle
+;--- the visibility that counts is the one of its top-level window (a dialog control may have
+;--- been made the active window)
+			mov edx, ecx
+			.while ([edx].WNDOBJ.dwStyle & WS_CHILD)
+				mov eax, [edx].WNDOBJ.hwndParent
+				.break .if (!eax)
+				mov edx, eax
+			.endw
+			mov edx, [edx].WNDOBJ.dwStyle
 			push edx
 			invoke SendMessage, ecx, WM_ACTIVATE, WA_INACTIVE, ebx
 			pop edx

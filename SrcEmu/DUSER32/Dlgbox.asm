@@ -815,6 +815,21 @@ EndDialog proc public hDlg:dword, dwRC:dword
 			.endif
 			mov ecx, [ecx].DLGSTATE.pPrev
 		.endw
+;--- a modeless dialog (CreateDialog): as on Windows, EndDialog hides its window; the program
+;--- destroys it or not, but its window no longer counts as the active one
+		mov ecx, g_pModeless
+		.while (ecx)
+			mov eax, hDlg
+			.if (eax && (eax == [ecx].DLGSTATE.hDlg))
+				mov [ecx].DLGSTATE.bEnded, 1
+				mov edx, dwRC
+				mov [ecx].DLGSTATE.dwRC, edx
+				invoke ShowWindow, eax, SW_HIDE
+				@mov eax, 1
+				jmp done
+			.endif
+			mov ecx, [ecx].DLGSTATE.pPrev
+		.endw
 		xor eax, eax
 done:
 		@strace	<"EndDialog(", hDlg, ", ", dwRC, ")=", eax>
