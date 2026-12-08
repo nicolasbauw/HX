@@ -584,12 +584,18 @@ RemovePaintMsg proc public uses esi edi hWnd:dword
 @@:
 		.if ((eax == [edi].MSG.hwnd) && ([edi].MSG.message == WM_PAINT))
 		.else
+;--- keep this message: move it from edi down to esi (rep movsd copied the other way,
+;--- so the message after a removed WM_PAINT was lost and the WM_PAINT stayed)
 			.if (edi != esi)
+				push edi
+				push esi
+				xchg esi, edi
 				mov ecx, sizeof MSG/4
 				rep movsd
-			.else
-				add esi, sizeof MSG
+				pop esi
+				pop edi
 			.endif
+			add esi, sizeof MSG
 			cmp esi, g_Queue.pEnd
 			jnz @F
 			mov esi, g_Queue.pStart
@@ -630,7 +636,7 @@ nextitem:
 	jz @F
 	push ecx
 	push edx
-	invoke IsChild, [ecx].MSG.hwnd, edx
+	invoke IsChild, edx, [ecx].MSG.hwnd	;messages of the filter window's children too (IsChild(parent, child))
 	pop edx
 	pop ecx
 	and eax, eax
