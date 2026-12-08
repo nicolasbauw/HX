@@ -713,6 +713,22 @@ mode change (it then stays on its logo, another matter). Al Castone runs after a
 Win32 demos, no demo does worse than with .40 (differences checked by repeated runs: timing, and an intermittent
 crash of 3s-money that .40 has too).
 
+### 47. `EndDialog` of a modeless dialog; activation after a setup dialog (DUSER32)
+
+**Symptom.** Mind Stamp (Razor 1911, Dreamhack 1999) leaves the screen grey after its setup dialog: the demo runs,
+loads its data, plays its music, but never draws.
+
+**Cause.** The demo draws only once its window got `WM_ACTIVATEAPP` (a flag set by its window procedure). Its setup
+dialog is modeless (`CreateDialog`, own message loop, `EndDialog`, `PostQuitMessage`): HX's `EndDialog` only knew
+modal dialogs, returned 0 and left the dialog shown. Besides, a dialog control had been made the active window, and
+`SetActiveWindow` looked at the visibility of that control, not of its dialog, to decide whether the new window gets
+`WM_ACTIVATEAPP` (item 19: a hidden previous window).
+
+**Change.** `SrcEmu/DUSER32/Dlgbox.asm`: `EndDialog` of a modeless dialog marks it ended and hides its window, as
+on Windows. `SrcEmu/DUSER32/WINDOWS.ASM`: `SetActiveWindow` takes the visibility of the top-level window of the
+previously active one. Checked: Mind Stamp runs (in 512x384x24, its default); on 213 Win32 demos, none does worse
+than with .41 (differences checked by repeated runs: timing, and intermittent crashes that .41 has too).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
