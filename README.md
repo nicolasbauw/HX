@@ -770,9 +770,7 @@ release's notes.
 
 ## Relation to upstream
 
-- This fork follows upstream: its changes are small and kept separate so that they
-  can be proposed to Japheth. If upstream adopts the change, this fork becomes
-  unnecessary and says so here.
+- This fork follows upstream: its changes are small and kept separate.
 - Please report bugs of HX itself upstream. Report here only what concerns the
   changes listed above.
 
