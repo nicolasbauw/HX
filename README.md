@@ -639,6 +639,28 @@ cannot be loaded.
 `GetWindowContextHelpId` (returns 0); there is no context help under HX. Checked: MFC42.DLL 6.00.8665 loads (Nature Suxx,
 Mekka 2000, reaches its own configuration check); same images as before on 142 Win32 demos.
 
+### 41. SetTimer returns the timer id (DUSER32)
+
+**Symptom.** Incyber (Digital Zooo, Party 2000) stops at once with "SetTimer for FPS FAILED".
+
+**Cause.** `SetTimer` returned the address of its internal timer record. On Windows, a timer that belongs to a window
+returns `nIDEvent`, and programs compare it; a timer without a window returns a new id, which `KillTimer(NULL, id)` and
+the `WM_TIMER` messages use, but HX kept the id passed by the program, so such a timer could not be killed.
+
+**Change.** `SrcEmu/DUSER32/timer.asm`: with a window, `SetTimer` returns `nIDEvent` (1 if it is 0); without a window,
+the record's address is the timer id and is returned. Checked: Incyber runs; same images as before on 213 Win32 demos.
+
+### 42. A combo box's text is its selected item (DUSER32)
+
+**Symptom.** Run Away (Epidemic, Evoke 2002) says "could not open file" after its launcher dialog.
+
+**Cause.** The launcher fills a combo box with the scene files it finds and selects the first one; MFC then reads the
+choice with `GetWindowText`, which on Windows gives the selected item of a drop-down list. HX's dialog controls kept an
+empty text.
+
+**Change.** `SrcEmu/DUSER32/Dlgbox.asm`: `CB_SETCURSEL` and `CB_SELECTSTRING` set the control's text to the selected
+item (empty when there is none). Checked: Run Away runs; same images as before on 213 Win32 demos.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
