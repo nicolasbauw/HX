@@ -1495,6 +1495,12 @@ checkwndofs proc
 		pop ecx
 		ret
 @@:
+		cmp ecx, -12	;GWL_ID: the control id is kept in hMenu (GetDlgItem, GetDlgCtrlID)
+		jnz @F
+		push 0 - sizeof WNDOBJ + WNDOBJ.hMenu
+		pop ecx
+		ret
+@@:
 		stc
 		ret
 		align 4
