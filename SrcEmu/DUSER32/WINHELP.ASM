@@ -30,6 +30,24 @@ WinHelpW proc public hWnd:DWORD, lpszHelp:ptr WORD, uCommand:DWORD, dwData:DWORD
 
 WinHelpW endp
 
+;--- context help ids: no help under HX; MFC42 6.0 (VC6) imports SetWindowContextHelpId
+
+SetWindowContextHelpId proc public hWnd:DWORD, dwContextHelpId:DWORD
+
+		@mov eax, 1
+		@strace <"SetWindowContextHelpId(", hWnd, ", ", dwContextHelpId, ")=", eax>
+        ret
+
+SetWindowContextHelpId endp
+
+GetWindowContextHelpId proc public hWnd:DWORD
+
+		xor eax, eax
+		@strace <"GetWindowContextHelpId(", hWnd, ")=", eax>
+        ret
+
+GetWindowContextHelpId endp
+
 
         end
 

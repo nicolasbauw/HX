@@ -163,6 +163,7 @@ EXPORTS
  GetUserObjectInformationA
  GetUserObjectInformationW
  GetWindow
+ GetWindowContextHelpId
  GetWindowDC
  GetWindowInfo
  GetWindowLongA
@@ -290,6 +291,7 @@ EXPORTS
  SetSysColors
  SetTimer
  SetWindowsHookExA
+ SetWindowContextHelpId
  SetWindowLongA
  SetWindowLongW
  SetWindowPlacement
