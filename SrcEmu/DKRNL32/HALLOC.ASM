@@ -395,10 +395,10 @@ HeapAlloc proc public uses ebx esi edi hHeap:dword, flags:dword, dwBytes:dword
 	and ebx, ebx
 	jz error2
 	or edi,[ebx].HEAPDESC.flags
-	add ecx,4-1 			;align req size to DWORD
-	and ecx,not 3
+	add ecx,4+8-1 			;bare86: 4 spare bytes, size aligned to 8: a one-dword overrun stays inside the item
+	and ecx,not 7			;(timeloss writes one dword past its buffer; Windows tolerates it)
 	jnz @F
-	mov cl,4				;alloc a minimum of 4 bytes!
+	mov cl,8				;alloc a minimum of 8 bytes!
 @@:
 	mov dwBytes, ecx		;save it so zerofill will use true size
 if ?EXTCHK
@@ -471,12 +471,12 @@ if ?CHKITEM
 	jnz error1
 endif
 	mov edx, dwNewSize
-	add edx, 4-1
-	and edx,not 3
+	add edx, 4+8-1			;bare86: same spare bytes and rounding as HeapAlloc
+	and edx,not 7
 ;--- 23.12.2020: allow shrinking to size 0
 ;	jz error1				;size 0 not allowed
 	jnz @F
-	mov dl,4				;ensure that true size is at least 4
+	mov dl,8				;ensure that true size is at least 8
 @@:
 if ?EXTCHK
 	add edx, ?ADDBYTES

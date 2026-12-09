@@ -767,6 +767,18 @@ and shows its loading screen (it then stops on an x87 exception, not explained).
 **Change.** `SrcEmu/DUSER32/Message.asm` and `WINDOWS.ASM`: `SendMessageA` and `IsWindow` first check that the handle
 can be read (`IsBadReadPtr`). Checked: Trial & Error runs.
 
+### 51. A buffer overrun of one dword in the heap (DKRNL32)
+
+**Symptom.** Timeloss (Next Empire, The Party 2000) stops after its first screen with exception C0000005 in
+`kernel32.dll`, or a triple fault.
+
+**Cause.** The intro writes one dword past the end of a heap block. HeapAlloc rounded the size to 4 bytes and put the
+next item's header right after it: the overrun broke the list of free items, and HeapFree followed a pointer made of
+pixel data. Windows' heap has a coarser granularity and the same overrun stays harmless.
+
+**Change.** `SrcEmu/DKRNL32/HALLOC.ASM`: HeapAlloc and HeapReAlloc add 4 spare bytes to the request and round it to 8.
+Checked: Timeloss runs to its end; A/B on 21 demos without a loss.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
