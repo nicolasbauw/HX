@@ -779,6 +779,18 @@ pixel data. Windows' heap has a coarser granularity and the same overrun stays h
 **Change.** `SrcEmu/DKRNL32/HALLOC.ASM`: HeapAlloc and HeapReAlloc add 4 spare bytes to the request and round it to 8.
 Checked: Timeloss runs to its end; A/B on 21 demos without a loss.
 
+### 52. `GetVersion` looked like Win32s (DKRNL32)
+
+**Symptom.** Lasse Rebong (Cubic Team & $een, 1996) stops at once with “Windows failed on making my Code-Segment
+writable. I can't run in this environment.”
+
+**Cause.** In its Windows 9x mode, `GetVersion` returned 80000004h: bit 31 set, bit 30 clear. Programs read that as
+Win32s (`(v and C0000000h) == 80000000h`); this one then looks for `W32SKRNL.DLL` to unprotect its code. Windows 95
+returns C3B60004h and Windows 98 C0000A04h: both bits set.
+
+**Change.** `SrcEmu/DKRNL32/GETVERS.ASM`: `GetVersion` returns C0000004h. Checked: the intro passes the check and
+shows its first screen; A/B on 20 demos without a change.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

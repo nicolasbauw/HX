@@ -25,7 +25,10 @@ GetVersion proc public
 if ?NT
 	mov eax,?MAJVER
 else
-	mov eax,?MAJVER or 80000000h
+;--- Windows 9x: bits 31 and 30 set (Windows 95 returns C3B60004h). Bit 31
+;--- alone means Win32s: programs that test (v and C0000000h) == 80000000h
+;--- then look for W32SKRNL.DLL (Lasse Rebong, Cubic Team & $een).
+	mov eax,?MAJVER or 0C0000000h
 endif
 	@strace <"GetVersion()=", eax>
 	ret
