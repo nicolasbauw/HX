@@ -791,6 +791,19 @@ returns C3B60004h and Windows 98 C0000A04h: both bits set.
 **Change.** `SrcEmu/DKRNL32/GETVERS.ASM`: `GetVersion` returns C0000004h. Checked: the intro passes the check and
 shows its first screen; A/B on 20 demos without a change.
 
+### 53. The primary DirectSound buffer played uninitialised memory (DSOUND)
+
+**Symptom.** 3 Stockarna Snuse's Helium (Icing 1999) howls with bursts of noise during its silent intro, before its music
+starts.
+
+**Cause.** MIDAS 1.1 uses DirectSound in primary mode: it starts the primary buffer (`Play`) when it initialises, and writes
+to it only once its module plays. HX's primary buffer is the DMA buffer of SB16.DLL, which nothing ever clears, so the card
+looped over whatever the memory held. Windows plays silence until the program writes.
+
+**Change.** `SrcEmu/DSOUND/DSBUFFER.ASM`: the primary buffer is filled with zeros when it is created, and with 80h (unsigned
+8-bit silence) when `SetFormat` gives it an 8-bit format. Checked: Helium's intro is silent, its music clean; A/B on 20
+demos without a change of state.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

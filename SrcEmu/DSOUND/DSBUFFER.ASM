@@ -198,6 +198,9 @@ endif
 			invoke g_lpfnSndGetDMABuffer
 			mov [ebx].DSBUFFER.wh.lpData, eax
 			mov [ebx].DSBUFFER.wh.dwBufferLength, edx
+			;--- SB16.DLL never clears the dma buffer, which is the primary buffer: a program that starts it before it writes
+			;--- to it (MIDAS 1.1: Play at once, mixing from the first poll after its module starts) played what the memory held
+			invoke RtlFillMemory, eax, edx, 0
 			mov eax, 0
 			mov [ebx].DSBUFFER.wh.reserved, eax
 			mov [ebx].DSBUFFER.wh.dwFlags, WHDR_BEGINLOOP or WHDR_ENDLOOP or WHDR_PREPARED
@@ -687,6 +690,10 @@ SetFormat proc uses ebx pThis:ptr DSBUFFER, lpwfx:LPWAVEFORMATEX
 			.endif
 		.endif
 		invoke RtlMoveMemory, addr [ebx].DSBUFFER.wfx, lpwfx, sizeof WAVEFORMATEX
+		;--- silence in the new format (8-bit data is unsigned: 80h), as the buffer held zeros until now
+		.if ([ebx].DSBUFFER.wfx.wBitsPerSample == 8)
+			invoke RtlFillMemory, [ebx].DSBUFFER.wh.lpData, [ebx].DSBUFFER.wh.dwBufferLength, 80h
+		.endif
 		mov eax, DS_OK
 exit:
 		@strace <"DirectSoundBuffer::SetFormat(", pThis, ")=", eax>
