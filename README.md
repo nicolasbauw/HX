@@ -804,6 +804,21 @@ looped over whatever the memory held. Windows plays silence until the program wr
 8-bit silence) when `SetFormat` gives it an 8-bit format. Checked: Helium's intro is silent, its music clean; A/B on 20
 demos without a change of state.
 
+### 54. Exception handlers ran without the dispatcher's own frame (DKRNL32)
+
+**Symptom.** Programs packed with Petite 2.x (Blocc's 64k intro, Dreamhack 1999; the `BASS.DLL` of mushca by TB2,
+Demobit 2000) wrote over the real-mode interrupt table and ran into it at 0000:0000 just after loading.
+
+**Cause.** Petite ends its decompression with a deliberate access violation; its handler takes `[fs:[0]].prev` as its
+own registration and restores its stack from it. Windows (ntdll's `ExecuteHandler2`, and Windows 9x) calls each handler
+under a registration of the dispatcher's own, pushed on top of the chain; HX called the handler with the chain as it was,
+so Petite took the frame below its own. Petite then never returns to the dispatcher (no `RtlUnwind` either), which kept
+the process lock taken for the handler: no thread switch any more.
+
+**Change.** `SrcEmu/DKRNL32/EXCEPT.ASM`: the dispatcher links a registration of its own (handler: continue the search)
+around each call of a handler. `SrcEmu/DKRNL32/THREAD.ASM`: the lock taken by the dispatcher is released once that
+registration is no longer in the thread's chain. Checked: both programs run (the intro with its music); A/B on 24 demos without a loss.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
