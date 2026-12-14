@@ -544,6 +544,8 @@ externdef g_wPics:WORD			;current master/slave PIC mappings
 
 externdef g_dwIdleProc:DWORD
 externdef g_bDispatchFlags:BYTE	;dispatcher flags
+externdef g_dwExcFrame:DWORD	;ESP/SS of the exception dispatcher's own frame (PF_EXCLOCK)
+externdef g_dwExcSS:DWORD
 if ?GBLCURRENT
 externdef g_hCurThread:dword	;current thread or 0
 endif

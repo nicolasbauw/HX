@@ -678,6 +678,41 @@ endif
 
 if 1
 	mov eax, fs:[THREAD_INFORMATION_BLOCK.pProcess]
+;--- a handler that resumed elsewhere without RtlUnwind (the Petite unpacker
+;--- does) leaves the exception dispatcher's lock: release it once the
+;--- dispatcher's own registration (see except.asm) is no longer in the
+;--- thread's SEH chain. The chain is followed only on the stack, upwards,
+;--- between ESP and that registration.
+	test [eax].PROCESS.wFlags, PF_EXCLOCK
+	jz excl_none
+	mov edx, [g_dwExcFrame]
+	and edx, edx
+	jz excl_none			;no handler running yet
+	mov ecx, [g_hCurThread]
+	mov ecx, [ecx].THREAD.pContext
+	push ebx
+	push 64
+	mov bx, word ptr [ecx].CONTEXT.SegSs
+	cmp bx, word ptr [g_dwExcSS]
+	jnz excl_keep
+	mov ebx, [ecx].CONTEXT.rEsp
+	mov ecx, fs:[THREAD_INFORMATION_BLOCK.pvExcept]
+excl_loop:
+	cmp ecx, edx
+	jz excl_keep			;still linked: the handler runs
+	ja excl_release		;above it (or -1): left without unwinding
+	cmp ecx, ebx
+	jb excl_keep
+	dec dword ptr [esp]
+	jz excl_keep
+	mov ecx, [ecx]
+	jmp excl_loop
+excl_release:
+	and [eax].PROCESS.wFlags, not (PF_LOCKED or PF_EXCLOCK)
+excl_keep:
+	pop ecx
+	pop ebx
+excl_none:
 	test [eax].PROCESS.wFlags, PF_TERMINATING or PF_LOCKED
 	jnz exit
 endif        

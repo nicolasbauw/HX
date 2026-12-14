@@ -107,6 +107,8 @@ RtlUnwind proto stdcall :ptr EXCEPTION_REGISTRATION, :DWORD, :ptr EXCEPTION_RECO
 	.DATA
 
 g_dwCurrEsp dd 0
+g_dwExcFrame dd 0
+g_dwExcSS dd 0
 
 protoTOP_LEVEL_EXCEPTION_FILTER typedef proto :DWORD
 LPTOP_LEVEL_EXCEPTION_FILTER typedef ptr protoTOP_LEVEL_EXCEPTION_FILTER
@@ -786,6 +788,15 @@ exit:
 
 _defaultexceptionhandler endp
 
+;--- handler of the dispatcher's own registration (see doexc2): an exception
+;--- raised inside a handler, or an unwind, goes on to the previous frames.
+
+nestedhandler proc c pE:ptr EXCEPTION_RECORD, er:ptr EXCEPTION_REGISTRATION, pC:ptr CONTEXT, pD:dword
+	mov eax, _XCPT_CONTINUE_SEARCH
+	ret
+	align 4
+nestedhandler endp
+
 ;*** ok, here we are in exception handling on the client (hopefully flat) stack
 ;*** registers are unchanged except cs:eip and esp
 
@@ -862,6 +873,7 @@ endif
 
 	invoke GetCurrentProcess
 	or byte ptr [eax].PROCESS.wFlags, PF_LOCKED or PF_EXCLOCK
+	mov g_dwExcFrame, 0		;no handler running yet (thread.asm)
         
 	mov eax, except.dwExcNo
 	.if (eax >= STATUS_FLOAT_DENORMAL_OPERAND) && (eax <= STATUS_FLOAT_UNDERFLOW)
@@ -948,7 +960,17 @@ endif
 if 1
 	push ebp
 endif
+;--- like the Windows dispatcher (ntdll ExecuteHandler2, and Windows 9x), run the
+;--- handler under a registration of the dispatcher's own, whose prev is the chain
+;--- head: the Petite 2.x unpacker finds its own frame as [fs:[0]].prev and
+;--- restores its stack from it (without this, it overwrote the IVT and jumped to 0).
+	push edi
+	push offset nestedhandler
+	push fs:[THREAD_INFORMATION_BLOCK.pvExcept]
+	mov fs:[THREAD_INFORMATION_BLOCK.pvExcept], esp
 	mov esi, esp
+	mov g_dwExcFrame, esp
+	mov word ptr g_dwExcSS, ss
 ifdef _DEBUG
 	invoke IsBadCodePtr, [edi].EXCEPTION_REGISTRATION.ExceptionHandler
 	.if (eax)
@@ -965,6 +987,9 @@ endif
 		edi, [eax].THREAD.pContext, 0
 	@strace  <"returned from exception handler, eax=", eax, " esp=", esp>
 	mov esp, esi
+	mov g_dwExcFrame, 0
+	pop fs:[THREAD_INFORMATION_BLOCK.pvExcept]
+	add esp, 2*4
 if 1
 	pop ebp
 endif
