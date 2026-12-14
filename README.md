@@ -819,6 +819,22 @@ the process lock taken for the handler: no thread switch any more.
 around each call of a handler. `SrcEmu/DKRNL32/THREAD.ASM`: the lock taken by the dispatcher is released once that
 registration is no longer in the thread's chain. Checked: both programs run (the intro with its music); A/B on 24 demos without a loss.
 
+### 55. Reading an empty pipe whose write end was closed waited forever (DKRNL32)
+
+**Symptom.** No Exit (Nomad, Takeover 1999) stays on its first logo after its launcher, one CPU core busy, calling
+`int 21h` AX=4201h (file position) without end.
+
+**Cause.** HX maps an anonymous pipe on a temporary file (`C:\~PPxxxx.TMP`). `ReadFile` on the read end waits, calling
+`Sleep(0)`, until the write end's file position moves past what has been read, and never looks whether the write end is
+still open. No Exit writes a block into a pipe, closes the write end and reads until `ReadFile` fails; Windows then returns
+FALSE with `ERROR_BROKEN_PIPE` (109) once the pipe is empty.
+
+**Change.** `SrcEmu/DKRNL32/PIPES.ASM`: both ends of a pipe know each other, and closing one clears the link in the
+other. `SrcEmu/DKRNL32/READFILE.ASM`: an empty pipe whose write end is closed fails with `ERROR_BROKEN_PIPE` instead of
+waiting. `CreateProcessA` runs its child to the end before it returns, so a child that writes to the pipe is done when the
+parent closes its write end. Checked: No Exit runs its demo with its music, its CPU use falls from 0.8 to 0.35 core
+over 60 s; A/B on 20 demos without a change of state.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

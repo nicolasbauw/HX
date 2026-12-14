@@ -163,6 +163,13 @@ isspecial:
 				push ax
 				pop eax
 				.break .if (eax != [ebx].PIPE.dwPos)
+;--- nothing left to read and the write end is closed: Windows returns
+;--- ERROR_BROKEN_PIPE instead of waiting (No Exit by Nomad reads a pipe
+;--- it has filled and closed until ReadFile fails)
+				.if (![ebx].PIPE.pPartner)
+					mov ax, 6Dh	;ERROR_BROKEN_PIPE
+					jmp error
+				.endif
 				invoke Sleep, 0
 			.endw
 			push esi

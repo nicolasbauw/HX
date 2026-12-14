@@ -99,6 +99,8 @@ local	szName[MAX_PATH]:byte
 		mov [esi].PIPE.dwfh, eax
 		mov [esi].PIPE.dwPos, ecx
 		mov [esi].PIPE.bWrite, 1
+		mov [ebx].PIPE.pPartner, esi
+		mov [esi].PIPE.pPartner, ebx
 		mov ecx, pReadPipe
 		mov [ecx], ebx
 		mov ecx, pWritePipe
@@ -129,6 +131,11 @@ CreatePipe endp
 destructor proc uses ebx pThis:DWORD
 
 	mov ebx, pThis
+;--- the other end learns that this one is closed (a reader then gets ERROR_BROKEN_PIPE)
+	mov ecx, [ebx].PIPE.pPartner
+	.if (ecx)
+		mov [ecx].PIPE.pPartner, 0
+	.endif
 	.if ([ebx].PIPE.dwfh != HFILE_ERROR)
 		invoke CloseHandle, [ebx].PIPE.dwfh
 	.endif

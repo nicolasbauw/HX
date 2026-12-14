@@ -439,6 +439,7 @@ PIPE struct
 			SYNCOBJECT <>
 dwfh		dd ?
 dwPos		dd ?
+pPartner	dd ?		;other end of the pipe, 0 once it is closed
 bWrite		db ?
 PIPE ends
 
