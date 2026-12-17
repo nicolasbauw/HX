@@ -1237,6 +1237,11 @@ SndGetDMABuffer proc public
 	invoke SndInit
 	and eax, eax
 	jz error
+;--- after a waveOutClose (SndDeinit), SndInit does nothing and the buffer was freed:
+;--- pStart was the ROM BIOS (F0000h), which DSOUND took as its primary buffer
+	invoke AllocDmaMem
+	mov eax, 0
+	jc error
 	mov eax, g_DmaBuffer.pStart
 	mov edx, g_dwDmaSize
 	ret

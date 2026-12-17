@@ -34,6 +34,7 @@ endif
 dwCnt		dd ?
 lpDS		dd ?
 dwDSFlags	dd ?	;flags from DSBUFFERDESC
+dwPrivFlags	dd ?	;DSBPF_ flags
 if ?DSNOTIFY
 cPositionNotifies dd ?
 pNotifyPositions dd ?
@@ -46,6 +47,13 @@ wfx			WAVEFORMATEX <>
 			align 4
 DSBUFFER   ends
 
+DSBPF_PLAYING	equ 1	;primary buffer "playing" while secondary buffers are mixed into it
+
+;--- the primary buffer is the DMA buffer: it is played as a waveOut block only when the program
+;--- writes to it itself (DSSCL_WRITEPRIMARY). At other levels the program plays it to keep the
+;--- mixer running (FMOD 3: Play(LOOPING) before its secondary buffer); a looping block of the
+;--- primary buffer ahead in the waveOut queue held back the secondary buffer behind it for ever,
+;--- and copied the DMA buffer (or, after a reopen, the ROM at F0000h) instead of the music.
 QueryInterface proto pThis:ptr DSBUFFER,refiid:dword,pObj:dword
 AddRef         proto pThis:ptr DSBUFFER
 Release        proto pThis:ptr DSBUFFER
@@ -115,6 +123,20 @@ LPFNSNDGETCAPS typedef ptr protoSndGetCaps
 g_lpfnSndGetCaps LPFNSNDGETCAPS 0
 
 		.CODE
+
+;--- ebx = DSBUFFER; out: eax=1 if it is a primary buffer the program does not write to
+
+IsMixedPrimary proc
+		xor eax, eax
+		.if ([ebx].DSBUFFER.dwDSFlags & DSBCAPS_PRIMARYBUFFER)
+			mov ecx, [ebx].DSBUFFER.lpDS
+			.if ([ecx].DSOBJ.dwCoopFlags != DSSCL_WRITEPRIMARY)
+				inc eax
+			.endif
+		.endif
+		ret
+		align 4
+IsMixedPrimary endp
 
 if ?DSNOTIFY
 waveCallback proc uses ebx hWaveOut:HANDLE, uMsg:DWORD, dwInstance:Dword, dwParam1:Dword, dwParam2:Dword
@@ -487,6 +509,16 @@ GetFrequency endp
 
 GetStatus proc uses ebx pThis:ptr DSBUFFER, lpdwStatus:LPDWORD
 		mov ebx, pThis
+		invoke IsMixedPrimary
+		.if (eax)
+			xor eax, eax
+			.if ([ebx].DSBUFFER.dwPrivFlags & DSBPF_PLAYING)
+				mov eax, DSBSTATUS_PLAYING or DSBSTATUS_LOOPING
+			.endif
+			mov ecx, lpdwStatus
+			mov [ecx], eax
+			jmp done
+		.endif
 		mov ecx, lpdwStatus
 		mov edx, [ebx].DSBUFFER.wh.dwFlags
 		xor eax, eax
@@ -498,6 +530,7 @@ GetStatus proc uses ebx pThis:ptr DSBUFFER, lpdwStatus:LPDWORD
 			or eax, DSBSTATUS_LOOPING
 		.endif
 		mov [ecx], eax
+done:
 		mov eax, DS_OK
 ifdef _DEBUG
 		mov ecx, [ecx]
@@ -602,6 +635,12 @@ Lock_ endp
 Play proc uses ebx pThis:ptr DSBUFFER, dwReserved:DWORD, dwPriority:DWORD, dwFlags:DWORD
 
 		mov ebx, pThis
+		invoke IsMixedPrimary
+		.if (eax)
+			or [ebx].DSBUFFER.dwPrivFlags, DSBPF_PLAYING
+			mov eax, DS_OK
+			jmp exit
+		.endif
 		.if (!g_hwo)
 if ?DSNOTIFY
 			.if ( [ebx].DSBUFFER.cPositionNotifies )
@@ -729,6 +768,12 @@ exit:
 SetFrequency endp
 
 Stop proc uses ebx pThis:ptr DSBUFFER
+		mov ebx, pThis
+		invoke IsMixedPrimary
+		.if (eax)
+			and [ebx].DSBUFFER.dwPrivFlags, not DSBPF_PLAYING
+			jmp @F
+		.endif
 		test g_hwoFlags, HWOF_PAUSED
 		jnz @F
 		or g_hwoFlags, HWOF_PAUSED

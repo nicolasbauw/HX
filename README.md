@@ -835,6 +835,28 @@ waiting. `CreateProcessA` runs its child to the end before it returns, so a chil
 parent closes its write end. Checked: No Exit runs its demo with its music, its CPU use falls from 0.8 to 0.35 core
 over 60 s; A/B on 20 demos without a change of state.
 
+### 56. A started primary buffer held back the secondary buffer behind it (DSOUND, SB16)
+
+**Symptom.** Vpitrod (Paranoid Productions, Bizarre 2000) and Houston (Birdie 2000), both FMOD 3 playing an MP3, have
+no music: Houston is silent, Vpitrod gives about 2 s of silence and then a constant crackle that repeats every 92.88 ms
+(the 16 KB DMA buffer at 44.1 kHz, 16-bit stereo), with a line at 11025 Hz.
+
+**Cause.** FMOD sets `DSSCL_PRIORITY`, starts the primary buffer (`Play` with `DSBPLAY_LOOPING`, which keeps the mixer
+running on Windows) and then plays its own secondary buffer. HX has no mixer: each buffer is a `waveOut` block, and the
+primary buffer's block (the DMA buffer itself, looping for ever) was queued first, so the secondary buffer behind it never
+played; WINMM copied the DMA buffer onto itself instead (silence once item 53 clears it). Vpitrod opens DirectSound a
+second time: `SndGetDMABuffer` then returned the address that `waveOutClose` had left in SB16.DLL after freeing the DMA
+buffer, `F0000h` (the ROM BIOS), and the looping primary block copied the ROM into the DMA buffer. A dump of the guest's
+memory showed the DMA buffer equal, byte for byte, to the 16 KB at `F0000h`.
+
+**Change.** `SrcEmu/DSOUND/DSBUFFER.ASM`: below `DSSCL_WRITEPRIMARY`, `Play` and `Stop` of the primary buffer only change
+the status `GetStatus` reports, and nothing is queued (the `DSOBJ` structure moves to `DDSOUND.INC`); with
+`DSSCL_WRITEPRIMARY` (MIDAS 1.1) nothing changes. `Src/SB16/SNDBLAST.ASM`: `SndGetDMABuffer` allocates the DMA buffer
+again when it was freed. Checked: both demos play their music (Houston: silent → RMS ≈ 1 800; Vpitrod: crackle → music
+from 7 s on); A/B over 40 s on 22 other demos with sound (FMOD, BASS, MIDAS through DSOUND or `waveOut`, Helium among
+them): 9 FMOD or BASS demos that were silent have their music (3s-h3o, not_freeze, mushca, backthen, steam, sprite,
+entropy, moments, ignore), the others do not change (MIDAS, which writes to the primary buffer, sounds the same).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

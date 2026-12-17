@@ -25,15 +25,6 @@ endif
 ?MAXBUFFERS		equ 64	;max number of buffers a ds object can handle
 ?DELETEALL		equ 0	;delete all buffers belonging to this ds object
 
-DSOBJ   struct
-vft			dd ?
-dwCnt		dd ?
-hwnd		dd ?
-dwFlags		dd ?
-dwCoopFlags	dd ?
-pBuffers	dd ?
-DSOBJ   ends
-
 DSOBJF_INITIALIZED	equ 1
 
 QueryInterface proto pThis:ptr DSOBJ,refiid:dword,pObj:dword
