@@ -21,7 +21,7 @@ endif
 	include sb16.inc
 
 ?SBPRO		equ 1			;1=support SB Pro
-?DMABUFSIZE equ 4000h		;size of DMA buffer in bytes
+?DMABUFSIZE equ 2000h		;size of DMA buffer in bytes
 ?SBPROONLY	equ 0			;1=always assume a SB Pro is installed
 							;(to test SB Pro code)
 

@@ -282,6 +282,14 @@ woEventProc proc uses ebx esi edi
 		call g_lpfnCopyProc
 		@strace <"woEventProc b, DMABuffer.dwSize=", [edi].DMABUFFER.dwSize>
 		.break .if [edi].DMABUFFER.dwSize == 0
+;--- a looping block that ends in the middle of this fill starts over at once: moving on to the next block (or to
+;--- none) left the rest of the DMA part unwritten, and played again one lap later (stale sound, FMOD 3 ring buffer)
+		.if ([esi].WAVEHDR.dwFlags & WHDR_BEGINLOOP)
+			mov eax, [esi].WAVEHDR.dwBufferLength
+			.if (eax && (eax == [esi].WAVEHDR.reserved) && ([esi].WAVEHDR.dwLoops))
+				.continue
+			.endif
+		.endif
 		mov esi, [esi].WAVEHDR.lpNext
 	.endw
 nowave:

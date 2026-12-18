@@ -857,6 +857,24 @@ from 7 s on); A/B over 40 s on 22 other demos with sound (FMOD, BASS, MIDAS thro
 them): 9 FMOD or BASS demos that were silent have their music (3s-h3o, not_freeze, mushca, backthen, steam, sprite,
 entropy, moments, ignore), the others do not change (MIDAS, which writes to the primary buffer, sounds the same).
 
+### 57. FMOD's looping buffer was played from stale data (WINMM, SB16)
+
+**Symptom.** Vpitrod (Bizarre 2000, FMOD 3): the music plays but crackles,
+with exact repeats in the stream sent to the sound card: 24 % of it was a copy of what had been played 3,536 frames
+(80 ms) earlier, and 30 % of the DMA block boundaries had a step in the waveform.
+
+**Cause.** Two defects. (1) `woEventProc` (`SrcEmu/WINMM/WAVEOUT.ASM`) restarted a looping block only at the start of a
+fill. A looping block that ended in the middle of a fill left the rest of the DMA half neither written nor cleared (the
+block's successor does not exist): the sound card played the half again one lap later (6.9 % of the frames, runs of about
+560 frames, always 4,096 frames after the first play; confirmed by writing a sentinel over every byte the DMA read). (2) The
+DMA buffer held 93 ms of sound (16 KB at 44.1 kHz, 16-bit stereo), more than the 80 ms ring buffer FMOD loops: WINMM copied
+the ring ahead of FMOD's own writes, and the old lap was played again.
+
+**Change.** `SrcEmu/WINMM/WAVEOUT.ASM`: a looping block that ends in the middle of a fill starts over at once.
+`Src/SB16/SNDBLAST.ASM`: `?DMABUFSIZE` 4000h → 2000h (8 KB, 46 ms). Checked on Vpitrod over 50 s: repeated windows
+503,571 → 0, steps at the block boundaries 30 % → 1 %; A/B over 30 s on 21 demos (the 20 of the usual list and Vpitrod):
+same status and scene coverage, no demo loses its sound.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:
@@ -904,6 +922,8 @@ images with it as with the official DLL.
 The other parts of HX (HDPMI, the other DLLs) are **not** rebuilt by this fork: use
 the binaries of the [official packages](https://github.com/Baron-von-Riedesel/HX/releases)
 and replace `BIN/DPMILD32.EXE`, `BIN/DGDI32.DLL`, `BIN/DUSER32.DLL`, `BIN/VESA32.DLL`, `BIN/WINMM.DLL`, `BIN/OLE32.DLL`, `BIN/COMCTL32.DLL`, `BIN/VERSION.DLL`, `BIN/DDDRAW.DLL`, `BIN/DKRNL32.DLL` and `BIN/SB16.DLL` with the ones of this fork's releases, and add `BIN/MSVFW32.DLL` (HX has none).
+
+
 
 ## Use with Bare86
 
