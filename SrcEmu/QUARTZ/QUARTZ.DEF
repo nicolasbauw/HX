@@ -1,0 +1,4 @@
+LIBRARY QUARTZ
+EXPORTS
+    DllGetClassObject  @1
+    DllCanUnloadNow    @2

@@ -7,7 +7,7 @@ program that runs DOS programs, and Windows programs through HX, on Linux.
 
 Upstream is based on v2.24 (`198ec32`). Nothing else than what is listed under
 [What this fork changes](#what-this-fork-changes) differs from it. Seven binaries
-differ from the official HX package (`DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL`)
+differ from the official HX package (`DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `QUARTZ.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL`)
 and one is added (`MSVFW32.DLL`).
 
 ## What HX is
@@ -955,6 +955,19 @@ images with it as with the official DLL.
 The other parts of HX (HDPMI, the other DLLs) are **not** rebuilt by this fork: use
 the binaries of the [official packages](https://github.com/Baron-von-Riedesel/HX/releases)
 and replace `BIN/DPMILD32.EXE`, `BIN/DGDI32.DLL`, `BIN/DUSER32.DLL`, `BIN/VESA32.DLL`, `BIN/WINMM.DLL`, `BIN/OLE32.DLL`, `BIN/COMCTL32.DLL`, `BIN/VERSION.DLL`, `BIN/DDDRAW.DLL`, `BIN/DKRNL32.DLL` and `BIN/SB16.DLL` with the ones of this fork's releases, and add `BIN/MSVFW32.DLL` (HX has none).
+
+
+### 60. DirectShow filter graph for music (new QUARTZ.DLL)
+
+Four of the Direct3D 8 demos of the corpus (testament, population_zero, mtl, deep2) play their music through
+`CoCreateInstance(CLSID_FilterGraph)` and do not check the result: with HX's OLE32 returning `E_FAIL` they called a stray pointer.
+`SrcEmu/QUARTZ` (freestanding C, built by `build-linux/build-simple.sh QUARTZ "DKRNL32.lib" DIR`, with `build-linux/imports-quartz.txt` for
+the `WINMM` imports) is a filter graph that plays one audio file: `IGraphBuilder::RenderFile`/`AddSourceFilter` and
+`IMediaControl::RenderFile` open an MP3 (decoded with minimp3, public domain, included) or a 16-bit PCM WAV; `IMediaControl` Run/Pause/Stop,
+`IMediaEvent(Ex)` (`WaitForCompletion`, `GetEvent` with `EC_COMPLETE`), `IMediaPosition`, `IMediaSeeking` (100 ns units) and
+`IBasicAudio` (volume) work; the sound goes through waveOut from a thread of the process. No video. `CoCreateInstance` (OLE32,
+`COCREATE.ASM`) tries `QUARTZ.DLL` when the registry has no server for the CLSID. `build-simple.sh` also no longer stops silently when a
+module has C files only.
 
 
 

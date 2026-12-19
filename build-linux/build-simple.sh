@@ -45,7 +45,7 @@ fi
 cd ../out
 # JWlink does not resolve the short names of the .RSP: exports with their decorated names (stdcall: _Name@N) and, if the .DEF gives
 # one (" Name  @17"), the ordinal.
-OBJS=$(for m in $MODS $N; do [ -f $m.obj ] && echo -n "$m.obj,"; done)$CO
+OBJS=$(for m in $MODS $N; do if [ -f $m.obj ]; then echo -n "$m.obj,"; fi; done)$CO
 python3 - "$N" "$U" <<'PY'
 import re,subprocess,sys,glob
 n,u=sys.argv[1:3]

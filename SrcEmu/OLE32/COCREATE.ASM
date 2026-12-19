@@ -116,6 +116,26 @@ local	szClsid[40]:BYTE
 		.endif
 	.endif
 error:
+;--- no registered server: DirectShow's filter graph is provided by QUARTZ.DLL (HX fork), which refuses other CLSIDs
+	invoke LoadLibrary, CStr("QUARTZ.DLL")
+	.if (eax)
+		mov esi, eax
+		invoke GetProcAddress, esi, CStr("DllGetClassObject")
+		.if (eax)
+			mov lpfnDllGetClassObject, eax
+			invoke lpfnDllGetClassObject, pCLSID, offset IID_IClassFactory, addr lpCF
+			.if (!eax)
+				invoke vf(lpCF, IClassFactory, CreateInstance), pUnknown, riid, ppv
+				push eax
+				invoke vf(lpCF, IUnknown, Release)
+				pop eax
+				.if (!eax)
+					jmp exit
+				.endif
+			.endif
+		.endif
+		invoke FreeLibrary, esi
+	.endif
 	mov eax,E_FAIL
 exit:
 	@strace <"CoCreateInstance(", pCLSID, ", ", pUnknown, ", ", dwContext, ", ", riid, ", ", ppv, ")=", eax, " ebx=", ebx, " edi=", edi>
