@@ -26,6 +26,11 @@ endif
 g_dwVMode	dd -1
 g_dwVState	dd 0
 g_dwVMem  	dd 0
+;--- the usable VESA modes (width, height, bits), listed once: Direct3D's wrapper calls EnumDisplaySettings for every
+;--- mode again, and each call used to scan the BIOS modes (a few hundred calls: seconds)
+?MAXMODES	equ 128
+g_dwModeCnt	dd -1
+g_Modes		dd ?MAXMODES * 3 dup (?)
 
 		.code
 
@@ -226,6 +231,44 @@ filldevmode:
 		ret
 
 
+fillcached:
+		mov eax, [ecx+8]
+		.if (eax == 15)
+			mov eax, 16
+		.endif
+		mov [edx].DEVMODEA.dmBitsPerPel, eax
+		mov eax, [ecx]
+		mov [edx].DEVMODEA.dmPelsWidth, eax
+		mov eax, [ecx+4]
+		mov [edx].DEVMODEA.dmPelsHeight, eax
+		mov [edx].DEVMODEA.dmFields,DM_BITSPERPEL or DM_PELSWIDTH or DM_PELSHEIGHT or 400000h
+		ret
+
+cachecb proc vmode:dword, psvga:ptr SVGAINFO, parmx:dword
+
+		mov ecx, psvga
+		mov dx, [ecx].SVGAINFO.ModeAttributes
+		and dx, VESAATTR_IS_GFX_MODE or VESAATTR_LFB_SUPPORTED or VESAATTR_SUPPORTED
+		cmp dx, VESAATTR_IS_GFX_MODE or VESAATTR_LFB_SUPPORTED or VESAATTR_SUPPORTED
+		jnz done
+		mov eax, g_dwModeCnt
+		cmp eax, ?MAXMODES
+		jae done
+		lea edx, [eax+eax*2]
+		lea edx, [g_Modes+edx*4]
+		movzx eax, [ecx].SVGAINFO.XResolution
+		mov [edx], eax
+		movzx eax, [ecx].SVGAINFO.YResolution
+		mov [edx+4], eax
+		movzx eax, [ecx].SVGAINFO.BitsPerPixel
+		mov [edx+8], eax
+		inc g_dwModeCnt
+done:
+		xor eax, eax
+		ret
+		align 4
+cachecb endp
+
 mycb proc vmode:dword, psvga:ptr SVGAINFO, parmx:dword
 
 		mov ecx, psvga
@@ -283,12 +326,24 @@ local	svi:SVGAINFO
 			mov eax, [refreshrates+eax*4]
 			mov parms.dwFreq, eax
 			shr ecx, 2
-			mov parms.iModeIdx,ecx
-			xor ecx, ecx
-			mov parms.dwCnt,ecx
-			mov ecx, lpDevMode
-			mov parms.lpDevmode,ecx
-			invoke g_lpfnEnumVesaModes, offset mycb, addr parms
+			.if (g_dwModeCnt == -1)
+				mov g_dwModeCnt, 0
+				invoke g_lpfnEnumVesaModes, offset cachecb, 0
+			.endif
+			xor eax, eax
+			mov ecx, iModeNum
+			shr ecx, 2
+			.if (ecx < g_dwModeCnt)
+				lea ecx, [ecx+ecx*2]
+				lea ecx, [g_Modes+ecx*4]
+				mov edx, lpDevMode
+				call fillcached
+				mov eax, iModeNum
+				and eax, 3
+				mov eax, [refreshrates+eax*4]
+				mov [edx].DEVMODEA.dmDisplayFrequency, eax
+				@mov eax, 1
+			.endif
 		.endif
 exit:
 		@strace	<"EnumDisplaySettingsA(", lpszDevName, ", ", iModeNum, ", ", lpDevMode, ")=", eax>
