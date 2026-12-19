@@ -210,6 +210,14 @@ bad:
     return NULL;
 }
 
+#ifdef AVITRACE
+static void tr(const char *m) { DWORD rq[3]; DWORD n = 0; while (m[n]) n++; rq[0] = 9; rq[1] = (DWORD)m; rq[2] = n; vc(rq, 3); }
+static void trn(const char *m, const char *path, LONG v) { char b[300]; int i = 0, j = 0; while (m[i] && i < 60) { b[i] = m[i]; i++; } while (path && path[j] && j < 200) { b[i++] = path[j++]; } b[i++] = ' '; { char d[12]; int k = 0; DWORD u = v < 0 ? (DWORD)-v : (DWORD)v; if (v < 0) b[i++] = '-'; do { d[k++] = (char)('0' + u % 10); u /= 10; } while (u); while (k) b[i++] = d[--k]; } b[i] = 0; tr(b); }
+#else
+#define tr(m)
+#define trn(m, p, v)
+#endif
+
 /* ---- COM-style reference counting ---- */
 
 static void file_free(AFile *f) {
@@ -247,6 +255,7 @@ HRESULT STDCALL AVIFileOpenA(AFile **pf, const char *path, UINT mode, const GUID
     *pf = NULL;
     if (mode & 0x1001) return AVIERR_UNSUPPORTED;                               /* OF_WRITE, OF_CREATE */
     f = open_file(path);
+    trn("AVIFileOpenA ", path, f ? 1 : 0);
     if (!f) return AVIERR_FILEOPEN;
     *pf = f;
     return AVIERR_OK;
@@ -436,6 +445,7 @@ static BYTE *read_chunk(GetFrame *g, DWORD n, DWORD *size) {
 
 static void *STDCALL g_getframe(void *i, LONG pos) {
     GetFrame *g = i;
+    trn("GetFrame ", NULL, pos);
     AStream *s = g->s;
     BYTE *bi = s->fmt;
     int w = (int)le32(bi + 4), h = (int)le32(bi + 8), bits = le16(bi + 14);
@@ -580,6 +590,7 @@ void *STDCALL AVIStreamGetFrameOpen(AStream *s, const BYTE *wanted) {
     if (!s || s->fccType != fccVIDS || !s->fmt || s->fmtsize < 40) return NULL;
     comp = le32(s->fmt + 16);
     bits = le16(s->fmt + 14);
+    trn("GetFrameOpen comp ", NULL, (LONG)comp);
     local = comp == 0 || comp == 3 || ((comp == FCC('c', 'v', 'i', 'd') || comp == FCC('C', 'V', 'I', 'D')) && bits != 8);
     if (!local && !s->nck) return NULL;
     g = halloc(sizeof(GetFrame));
