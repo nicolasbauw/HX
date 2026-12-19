@@ -970,6 +970,11 @@ the `WINMM` imports) is a filter graph that plays one audio file: `IGraphBuilder
 module has C files only.
 
 
+### 61. AVIFIL32: reading AVI files, Cinepak and uncompressed video
+
+`AVIFIL32.DLL` was a stub (`AVIFileOpenA` failed). `SrcEmu/AVIFIL32/avifile.c` (freestanding C, built by `build-linux/build-simple.sh AVIFIL32 "DKRNL32.lib" DIR`) now opens AVI files (RIFF, `hdrl`/`strl`, `movi` walked chunk by chunk, `idx1` for the key-frame flags) and implements `AVIFileOpen*/Info*/GetStream`, `AVIStreamInfo*`, `ReadFormat`, `Read` (raw samples: video chunks, audio by sample), `Start/Length/FindSample/SampleToTime/TimeToSample`, `OpenFromFile*` and `AVIStreamGetFrameOpen/GetFrame/GetFrameClose` (a DIB of 16, 24 or 32 bits, kept between calls). Frames of BI_RGB streams are returned as they are; Cinepak (`cinepak.c`, written from the format description) is decoded, with random access (decoding restarts at the last key frame): its output is byte for byte the one of FFmpeg on the 63 frames of a test file. Other codecs answer NULL from `AVIStreamGetFrameOpen`, as Windows does without the codec. deep2 (Dilemma) and tpb-03 use it.
+
+
 
 ## Use with Bare86
 

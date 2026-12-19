@@ -1,7 +1,6 @@
-;--- AVIFIL32.DLL: the AVI file functions of Video for Windows, without AVI support: opening a file
-;--- fails (AVIERR_FILEOPEN), the other calls answer AVIERR_UNSUPPORTED. HX has no AVIFIL32.DLL, and
-;--- programs that only import it (to record a video on request: MADNESS by Orion, Takeover 99;
-;--- AVIFileExit at the end: Orion's "Purple") did not even start.
+;--- AVIFIL32.DLL: the stubs of the AVI functions that are not implemented in C (avifile.c: reading AVI files, decoded
+;--- frames; cinepak.c: Cinepak). Writing, editing and the clipboard answer AVIERR_UNSUPPORTED. HX has no AVIFIL32.DLL, and
+;--- programs that only import it (to record a video on request: MADNESS by Orion, Takeover 99) did not even start.
 
 		.386
 		.MODEL FLAT, stdcall
@@ -10,53 +9,10 @@
 
 		.CODE
 
-AVIFileInit proc public
-		ret
-AVIFileInit endp
-
-AVIFileExit proc public
-		ret
-AVIFileExit endp
-
-AVIFileOpenA proc public a0:dword, a1:dword, a2:dword, a3:dword
-		mov eax, 80044067h
-		ret
-AVIFileOpenA endp
-
-AVIFileOpenW proc public a0:dword, a1:dword, a2:dword, a3:dword
-		mov eax, 80044067h
-		ret
-AVIFileOpenW endp
-
-AVIFileAddRef proc public a0:dword
-		xor eax, eax
-		ret
-AVIFileAddRef endp
-
-AVIFileRelease proc public a0:dword
-		xor eax, eax
-		ret
-AVIFileRelease endp
-
-AVIFileInfoA proc public a0:dword, a1:dword, a2:dword
-		mov eax, 80044065h
-		ret
-AVIFileInfoA endp
-
-AVIFileInfoW proc public a0:dword, a1:dword, a2:dword
-		mov eax, 80044065h
-		ret
-AVIFileInfoW endp
-
 AVIFileInfo proc public a0:dword, a1:dword, a2:dword
 		mov eax, 80044065h
 		ret
 AVIFileInfo endp
-
-AVIFileGetStream proc public a0:dword, a1:dword, a2:dword, a3:dword
-		mov eax, 80044065h
-		ret
-AVIFileGetStream endp
 
 AVIFileCreateStreamA proc public a0:dword, a1:dword, a2:dword
 		mov eax, 80044065h
@@ -88,45 +44,15 @@ AVIFileEndRecord proc public a0:dword
 		ret
 AVIFileEndRecord endp
 
-AVIStreamAddRef proc public a0:dword
-		xor eax, eax
-		ret
-AVIStreamAddRef endp
-
-AVIStreamRelease proc public a0:dword
-		xor eax, eax
-		ret
-AVIStreamRelease endp
-
-AVIStreamInfoA proc public a0:dword, a1:dword, a2:dword
-		mov eax, 80044065h
-		ret
-AVIStreamInfoA endp
-
-AVIStreamInfoW proc public a0:dword, a1:dword, a2:dword
-		mov eax, 80044065h
-		ret
-AVIStreamInfoW endp
-
 AVIStreamInfo proc public a0:dword, a1:dword, a2:dword
 		mov eax, 80044065h
 		ret
 AVIStreamInfo endp
 
-AVIStreamReadFormat proc public a0:dword, a1:dword, a2:dword, a3:dword
-		mov eax, 80044065h
-		ret
-AVIStreamReadFormat endp
-
 AVIStreamSetFormat proc public a0:dword, a1:dword, a2:dword, a3:dword
 		mov eax, 80044065h
 		ret
 AVIStreamSetFormat endp
-
-AVIStreamRead proc public a0:dword, a1:dword, a2:dword, a3:dword, a4:dword, a5:dword, a6:dword
-		mov eax, 80044065h
-		ret
-AVIStreamRead endp
 
 AVIStreamWrite proc public a0:dword, a1:dword, a2:dword, a3:dword, a4:dword, a5:dword, a6:dword, a7:dword
 		mov eax, 80044065h
@@ -143,60 +69,10 @@ AVIStreamWriteData proc public a0:dword, a1:dword, a2:dword, a3:dword
 		ret
 AVIStreamWriteData endp
 
-AVIStreamStart proc public a0:dword
-		xor eax, eax
-		ret
-AVIStreamStart endp
-
-AVIStreamLength proc public a0:dword
-		xor eax, eax
-		ret
-AVIStreamLength endp
-
-AVIStreamFindSample proc public a0:dword, a1:dword, a2:dword
-		mov eax, -1
-		ret
-AVIStreamFindSample endp
-
-AVIStreamSampleToTime proc public a0:dword, a1:dword
-		mov eax, -1
-		ret
-AVIStreamSampleToTime endp
-
-AVIStreamTimeToSample proc public a0:dword, a1:dword
-		mov eax, -1
-		ret
-AVIStreamTimeToSample endp
-
-AVIStreamOpenFromFileA proc public a0:dword, a1:dword, a2:dword, a3:dword, a4:dword, a5:dword
-		mov eax, 80044067h
-		ret
-AVIStreamOpenFromFileA endp
-
-AVIStreamOpenFromFileW proc public a0:dword, a1:dword, a2:dword, a3:dword, a4:dword, a5:dword
-		mov eax, 80044067h
-		ret
-AVIStreamOpenFromFileW endp
-
 AVIStreamOpenFromFile proc public a0:dword, a1:dword, a2:dword, a3:dword, a4:dword, a5:dword
 		mov eax, 80044067h
 		ret
 AVIStreamOpenFromFile endp
-
-AVIStreamGetFrameOpen proc public a0:dword, a1:dword
-		xor eax, eax
-		ret
-AVIStreamGetFrameOpen endp
-
-AVIStreamGetFrame proc public a0:dword, a1:dword
-		xor eax, eax
-		ret
-AVIStreamGetFrame endp
-
-AVIStreamGetFrameClose proc public a0:dword
-		xor eax, eax
-		ret
-AVIStreamGetFrameClose endp
 
 AVIMakeCompressedStream proc public a0:dword, a1:dword, a2:dword, a3:dword
 		mov eax, 80044065h
