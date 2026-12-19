@@ -903,7 +903,9 @@ mode. A second defect hid the first one once 75 Hz modes were listed: a list box
 an item beyond the 64th (the last 800x600 at 75 Hz of the list) reset the selection to -1.
 
 **Change.** `SrcEmu/DUSER32/dispres.asm`: `EnumDisplaySettings` lists each VESA mode at 60, 75, 85 and 100 Hz (mode
-number n is mode n/4 at the rate n mod 4), as a graphics card does. `SrcEmu/DUSER32/Dlgbox.asm`: `?MAXITEMS` 64 → 256. Checked: Alcastone and
+number n is mode n/4 at the rate n mod 4), as a graphics card does; the usable modes are read from the BIOS once and kept (Direct3D's wrapper calls
+`EnumDisplaySettings` for every mode again: the four-fold list made the start of Steam ten seconds longer, the cache brings a full
+enumeration of 204 modes from 147 ms to 3 ms). `SrcEmu/DUSER32/Dlgbox.asm`: `?MAXITEMS` 64 → 256. Checked: Alcastone and
 Sex Machine show their 3D scenes (6 and 7 distinct scenes in 40 s).
 
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
