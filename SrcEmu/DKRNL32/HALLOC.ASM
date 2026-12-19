@@ -325,6 +325,14 @@ endif
 	jz exit
 	cmp [esi].HEAPDESC.start, ebx
 	jnc exit							;error invalid handle
+;--- a pointer that is not (a multiple of 4) and mapped memory fails, as Windows does, instead of faulting
+;--- while the item header is read (a demo that calls free() on a garbage pointer: Testament, Population Zero, Tuti)
+	test bl,3
+	jnz exit
+	lea eax,[ebx-4]
+	invoke IsBadReadPtr, eax, 4
+	test eax,eax
+	jnz badptr
 	mov ecx,[ebx-4].FLITEM.dwSize
 if ?CHKITEM
 ;---------------------------------------------- is item already free?
@@ -382,6 +390,9 @@ endif
 exit:
 	@strace <[ebp+4], ": HeapFree(", heap, ", ", flags, ", ", handle, ")=", eax>
 	ret
+badptr:
+	xor eax,eax
+	jmp exit
 	align 4
 HeapFree endp
 

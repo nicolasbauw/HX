@@ -29,12 +29,8 @@ StgOpenStorage proc public pwcsName:ptr WORD, pstgPriority:ptr, grfMode:dword,
 	align 4
 StgOpenStorage endp
 
-CreateStreamOnHGlobal proc public hGlobal:ptr, fDeleteOnRelease:dword, ppstm: ptr DWORD
-	mov eax, E_FAIL
-	@strace <"CreateStreamOnHGlobal(", hGlobal, ", ", fDeleteOnRelease, ", ", ppstm, ")=", eax>
-	ret
-	align 4
-CreateStreamOnHGlobal endp
+;--- CreateStreamOnHGlobal: OLESTRM.C
+
 
 CreateItemMoniker proc public lpszDelim:ptr WORD, lpszItem:ptr WORD, ppmk:ptr
 	mov eax, E_FAIL

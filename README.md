@@ -875,6 +875,24 @@ the ring ahead of FMOD's own writes, and the old lap was played again.
 503,571 → 0, steps at the block boundaries 30 % → 1 %; A/B over 30 s on 21 demos (the 20 of the usual list and Vpitrod):
 same status and scene coverage, no demo loses its sound.
 
+### 58. OleLoadPicture, CreateStreamOnHGlobal and HeapFree on a garbage pointer (OLEAUT32, OLE32, DKRNL32)
+
+**Symptom.** The demos that load their JPEG, GIF or BMP pictures with `OleLoadPicture` (sf2k_invitation, kapital, fr-minus-04) did
+not start: OLEAUT32 had no ordinal 418 (« cannot load PE file »). Behind it, `CreateStreamOnHGlobal` of OLE32 was a stub that
+returned `E_FAIL`, and the demos do not check it. Testament, Population Zero and Tuti crashed in `HeapFree`
+(`mov ecx,[ebx-4]` on a pointer that is not mapped, called from the demo's own `free()`).
+
+**Change.** `SrcEmu/OLEAUT32/OLEPIC.C` (new): `OleLoadPicture` reads the stream (`lSize` bytes, or up to the end), decodes JPEG,
+GIF, BMP and PNG with `stb_image` (v2.34, public domain, `STB_IMAGE.H`) and returns an `IPicture` (`get_Width`, `get_Height`,
+`get_Handle` = a DIB section, `Render` that scales and flips on its own and copies with `StretchDIBits`). The source rectangle of
+`Render` is in HIMETRIC with its origin at the lower left corner, as on Windows. `SrcEmu/OLE32/OLESTRM.C` (new):
+`CreateStreamOnHGlobal` (an `IStream` over the global block: read, write, seek, set size, copy, stat, clone) and
+`GetHGlobalFromStream`. `SrcEmu/DKRNL32/HALLOC.ASM`: `HeapFree` returns FALSE for a pointer that is not a multiple of 4 or whose
+header cannot be read, instead of faulting. `build-linux/build-simple.sh` compiles the `*.c` files of a module with `clang`
+(freestanding, `--target=i686-pc-windows-msvc`; the `stdlib.h`, `string.h` and `stdio.h` of `SrcEmu/OLEAUT32` are stand-ins for
+`stb_image`). Checked: a 256x256 JPEG loaded and rendered into a 24-bit and a 32-bit DIB section is identical to the original;
+sf2k_invitation goes from 0 to 11 distinct scenes, Tuti from a crash to 6 scenes, kapital loads its 14 pictures.
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

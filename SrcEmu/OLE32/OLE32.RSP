@@ -24,6 +24,7 @@ EXPORT {
  CoUninitialize
  CreateItemMoniker
  CreateStreamOnHGlobal
+ GetHGlobalFromStream
  GetRunningObjectTable
  IIDFromString
  OleFlushClipboard

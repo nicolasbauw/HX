@@ -32,10 +32,20 @@ for m in $MODS $N; do
     [ -f $m.asm ] || continue
     $JW -c -coff -nologo -Cp -Sg -D?FLAT=1 -I../inc -I. -Fl=../out/$m -Fo=../out/$m.obj $m.asm >../out/$m.log 2>&1 || { echo "FAILED: $m" >&2; tail -3 ../out/$m.log >&2; exit 1; }
 done
+# C sources (clang, freestanding; the C library headers of the source directory are stand-ins, see OLEAUT32/olepic.c)
+CO=""
+if command -v clang >/dev/null; then
+    for c in *.c; do
+        [ -f "$c" ] || continue
+        clang --target=i686-pc-windows-msvc -O2 -ffreestanding -fno-builtin -nostdinc -I. -isystem "$(clang -print-resource-dir)/include" \
+            -mno-sse -fno-stack-protector -mno-stack-arg-probe -Wall -c "$c" -o ../out/${c%.c}.obj || { echo "FAILED: $c" >&2; exit 1; }
+        CO="$CO${c%.c}.obj,"
+    done
+fi
 cd ../out
 # JWlink does not resolve the short names of the .RSP: exports with their decorated names (stdcall: _Name@N) and, if the .DEF gives
 # one (" Name  @17"), the ordinal.
-OBJS=$(for m in $MODS $N; do [ -f $m.obj ] && echo -n "$m.obj,"; done)
+OBJS=$(for m in $MODS $N; do [ -f $m.obj ] && echo -n "$m.obj,"; done)$CO
 python3 - "$N" "$U" <<'PY'
 import re,subprocess,sys,glob
 n,u=sys.argv[1:3]

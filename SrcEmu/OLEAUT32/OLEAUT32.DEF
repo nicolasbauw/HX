@@ -35,4 +35,4 @@ EXPORTS
  VariantTimeToSystemTime @185
  GetErrorInfo           @200
  SetErrorInfo           @201
-
+ OleLoadPicture         @418
