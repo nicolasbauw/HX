@@ -168,6 +168,14 @@ tryagain:
 	jz contiguous
 
 	@strace <"_growseg non-contiguous new region">
+;--- bare86: leave the first page of the new region unused (it joins the "internal" item that bridges the gap): a program that reads a
+;--- few bytes before the start of its first block in the region (deep2 by Dilemma reads 12 bytes before an array) finds mapped memory,
+;--- as it does in a Windows heap where a block header precedes every block.
+	cmp edi, 3000h
+	jbe @F
+	add eax, 1000h
+	sub edi, 1000h
+@@:
 	mov ecx, eax
 	mov edx, ecx
 	sub edx, esi
