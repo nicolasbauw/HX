@@ -984,6 +984,11 @@ A program that reads a few bytes before the start of its block (deep2 by Dilemma
 
 A Windows console reads lines by default (`ENABLE_LINE_INPUT`): `ReadConsoleA` returns when Enter is pressed. For a GUI program, HXGUIHLP sets the console input to mouse input only, so a GUI program that opens a console with `AllocConsole` and asks questions there had each `ReadConsoleA` return after a single key. kukka (Fuzzion, Euskal 2000) asks « multi-computer mode? » then « (M)ain or (C)omplementary? »: answering `n` Enter, `m` Enter gave the Enter to the second question, and the `m` then went to the demo's window, which quits on a key. `AllocConsole` (ALLCCONS.ASM) now turns line input on (echo and processed input stay off) and returns TRUE.
 
+### 64. GetDesktopWindow returns a window
+
+`GetDesktopWindow` returned 0 ("unsupported"). Programs that assert `GetDesktopWindow() != 0` (`syswin.dll` of ana_dside by Another Bunch of Idiots: "Assert: deskw") stopped. DUSER32 now has a static window object (maximized, so GetWindowRect/GetClientRect give the screen; a window class of zeroes, so GetDC selects no background brush). A first try without a window class crashed in DGDI32: `GetDC` read the class's `hbrBackground` through a null pointer, i.e. the word at 0000:0000+offset (F000FEA5, an interrupt vector), and passed it to `SelectObject`. ana_dside runs past 120 s (scribble effects, "Paranoid Sound" credits).
+
+
 
 ## Use with Bare86
 

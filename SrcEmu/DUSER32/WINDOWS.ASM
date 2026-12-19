@@ -496,9 +496,18 @@ GetWindow endp
 GetShellWindow proc public
 GetShellWindow endp
 
+;--- bare86: the desktop window is a static window object (screen-sized, maximized, with a window class without background brush):
+;--- programs assert GetDesktopWindow() != 0 (syswin.dll of ana_dside by Another Bunch of Idiots). GetDC/GetWindowRect/GetClientRect
+;--- treat it like HWND_DESKTOP.
+
+		.DATA
+g_deskclass	db 4*12 dup (0)		;a WNDCLASSEX of zeroes: no background brush, no styles
+g_desktop	WNDOBJ <0, USER_TYPE_HWND, 0, WS_MAXIMIZE or WS_VISIBLE, offset g_deskclass>
+		.CODE
+
 GetDesktopWindow proc public
-		xor eax, eax
-		@strace <"GetDesktopWindow()=", eax, " *** unsupp ***">
+		mov eax, offset g_desktop
+		@strace <"GetDesktopWindow()=", eax>
 		ret
 		align 4
 GetDesktopWindow endp
