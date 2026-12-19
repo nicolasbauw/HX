@@ -75,7 +75,17 @@ typedef struct {
     int bpp;                                     /* wanted bits per pixel of a decoded picture (16, 24 or 32) */
     cvid_ctx *cv; long cur;                      /* Cinepak decoder and the frame it holds (-1: none) */
     BYTE *raw; DWORD rawcap;
+    DWORD host;                                  /* handle of the host's decoder (vcodec), 0: decoded here */
+    DWORD *cum;                                  /* host: images decoded after each chunk */
+    BYTE *hbuf;                                  /* host: the last picture, BGR top-down */
 } GetFrame;
+
+/* the video decoder of the host (Bare86, port 0E5h; FFmpeg's decoders): EBX = request, ECX = its size */
+static DWORD vc(DWORD *req, DWORD words) {
+    DWORD r;
+    __asm__ volatile("outb %%al, $0xE5" : "=a"(r) : "a"(0), "b"(req), "c"(words * 4) : "memory");
+    return r;
+}
 
 static void *halloc(DWORD n) { return HeapAlloc(GetProcessHeap(), 8, n ? n : 1); }
 static void hfree(void *p) { if (p) HeapFree(GetProcessHeap(), 0, p); }
@@ -451,6 +461,31 @@ static void *STDCALL g_getframe(void *i, LONG pos) {
         memcpy(g->buf + hdr + pal, d, size < pix ? size : pix);
         return g->buf;
     }
+    if (g->host) {
+        const BYTE *src; int stride, ob = g->bpp, x, y, row;
+        DWORD need, rq[5], idx = g->cum[n];
+        BYTE *out;
+        idx = idx ? idx - 1 : 0;
+        rq[0] = 4; rq[1] = g->host; rq[2] = idx; rq[3] = (DWORD)g->hbuf; rq[4] = (DWORD)w * h * 3;
+        if (!vc(rq, 5)) return NULL;
+        src = g->hbuf; stride = w * 3;
+        row = ((w * ob + 31) / 32) * 4;
+        need = 40 + (DWORD)row * h;
+        if (need > g->bufsize) { hfree(g->buf); g->buf = halloc(need); g->bufsize = g->buf ? need : 0; }
+        if (!g->buf) return NULL;
+        memset(g->buf, 0, 40);
+        out = g->buf;
+        *(DWORD *)out = 40; *(LONG *)(out + 4) = w; *(LONG *)(out + 8) = h; *(WORD *)(out + 12) = 1; *(WORD *)(out + 14) = (WORD)ob;
+        *(DWORD *)(out + 20) = (DWORD)row * h;
+        for (y = 0; y < h; y++) {
+            const BYTE *sp = src + (long)y * stride;
+            BYTE *dp = out + 40 + (long)(h - 1 - y) * row;
+            if (ob == 24) memcpy(dp, sp, (DWORD)w * 3);
+            else if (ob == 32) for (x = 0; x < w; x++) { dp[x * 4] = sp[x * 3]; dp[x * 4 + 1] = sp[x * 3 + 1]; dp[x * 4 + 2] = sp[x * 3 + 2]; dp[x * 4 + 3] = 0; }
+            else for (x = 0; x < w; x++) *(WORD *)(dp + x * 2) = (WORD)((sp[x * 3 + 2] >> 3) << 10 | (sp[x * 3 + 1] >> 3) << 5 | (sp[x * 3] >> 3));
+        }
+        return g->buf;
+    }
     if (comp == FCC('c', 'v', 'i', 'd') || comp == FCC('C', 'V', 'I', 'D')) {
         long from, k;
         const BYTE *src; int stride, x, y, ob = g->bpp, row;
@@ -500,22 +535,57 @@ static const void *vt_getframe[] = { g_qi, g_addref, g_release, g_getframe, g_be
 
 static void g_free(GetFrame *g) {
     cvid_close(g->cv);
-    hfree(g->buf); hfree(g->raw);
+    if (g->host) { DWORD rq[2]; rq[0] = 5; rq[1] = g->host; vc(rq, 2); }
+    hfree(g->buf); hfree(g->raw); hfree(g->cum); hfree(g->hbuf);
     s_release(g->s);
     hfree(g);
+}
+
+/* the host decodes any other codec: it gets the whole file, then gives the pictures one by one */
+static int host_open(GetFrame *g) {
+    AStream *s = g->s;
+    DWORD rq[4], i, pos = 0, size = s->file->size, w = le32(s->fmt + 4), h = le32(s->fmt + 8), n = 0;
+    BYTE *blk;
+    if ((int)h < 0) h = (DWORD)-(int)h;
+    rq[0] = 1; rq[1] = w; rq[2] = h;
+    g->host = vc(rq, 3);
+    if (!g->host) return 0;
+    blk = halloc(1 << 20);
+    g->cum = halloc((s->nck + 1) * sizeof(DWORD));
+    g->hbuf = halloc(w * h * 3);
+    if (!blk || !g->cum || !g->hbuf) goto fail;
+    while (pos < size) {
+        DWORD n1 = size - pos > (1 << 20) ? (1 << 20) : size - pos;
+        if (!rd(s->file->h, pos, blk, n1)) goto fail;
+        rq[0] = 2; rq[1] = g->host; rq[2] = (DWORD)blk; rq[3] = n1;
+        if (!vc(rq, 4)) goto fail;
+        pos += n1;
+    }
+    rq[0] = 3; rq[1] = g->host;
+    if (!vc(rq, 2)) goto fail;
+    for (i = 0; i < s->nck; i++) { if (s->ck[i].size) n++; g->cum[i] = n; }
+    hfree(blk);
+    return 1;
+fail:
+    hfree(blk);
+    rq[0] = 5; rq[1] = g->host; vc(rq, 2);
+    g->host = 0;
+    return 0;
 }
 
 void *STDCALL AVIStreamGetFrameOpen(AStream *s, const BYTE *wanted) {
     GetFrame *g;
     DWORD comp;
-    int bits;
+    int bits, local;
     if (!s || s->fccType != fccVIDS || !s->fmt || s->fmtsize < 40) return NULL;
     comp = le32(s->fmt + 16);
     bits = le16(s->fmt + 14);
-    if (!(comp == 0 || comp == 3 || ((comp == FCC('c', 'v', 'i', 'd') || comp == FCC('C', 'V', 'I', 'D')) && bits != 8))) return NULL;
+    local = comp == 0 || comp == 3 || ((comp == FCC('c', 'v', 'i', 'd') || comp == FCC('C', 'V', 'I', 'D')) && bits != 8);
+    if (!local && !s->nck) return NULL;
     g = halloc(sizeof(GetFrame));
     if (!g) return NULL;
     g->vt = vt_getframe; g->ref = 1; g->s = s; g->cur = -1; g->bpp = 24;
+    if (!local && !host_open(g)) { hfree(g); return NULL; }
     if (wanted && (DWORD)(unsigned long)wanted > 1) {
         int wb = le16(wanted + 14);
         if (wb == 16 || wb == 32) g->bpp = wb;
