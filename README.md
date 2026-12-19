@@ -893,6 +893,19 @@ header cannot be read, instead of faulting. `build-linux/build-simple.sh` compil
 `stb_image`). Checked: a 256x256 JPEG loaded and rendered into a 24-bit and a 32-bit DIB section is identical to the original;
 sf2k_invitation goes from 0 to 11 distinct scenes, Tuti from a crash to 6 scenes, kapital loads its 14 pictures.
 
+### 59. Display modes at several refresh rates; list boxes of more than 64 items (DUSER32)
+
+**Symptom.** Two 64K intros of Mekka 2001 (Alcastone, Sex Machine) ended with the box « d3d error » before any picture.
+Direct3D 8 was asked for a device of 0x0 pixels in no format: the setup window of the intro lists the display modes
+in a list box and selects « 800x600 at 75 Hz » by default; the program then reads the selection and gives that mode to
+`CreateDevice`. With every mode at 60 Hz nothing matched, `LB_GETCURSEL` returned -1 and the mode index -1 gave an empty
+mode. A second defect hid the first one once 75 Hz modes were listed: a list box held 64 items at most, `LB_SETCURSEL` of
+an item beyond the 64th (the last 800x600 at 75 Hz of the list) reset the selection to -1.
+
+**Change.** `SrcEmu/DUSER32/dispres.asm`: `EnumDisplaySettings` lists each VESA mode at 60, 75, 85 and 100 Hz (mode
+number n is mode n/4 at the rate n mod 4), as a graphics card does. `SrcEmu/DUSER32/Dlgbox.asm`: `?MAXITEMS` 64 → 256. Checked: Alcastone and
+Sex Machine show their 3D scenes (6 and 7 distinct scenes in 40 s).
+
 HX's own build needs Open Watcom's `wmake` or `nmake`, JWasm, JWlink and a DOS or
 Windows environment. For the loader, a script builds everything on Linux with
 nothing but `gcc`, `make` and `git`:

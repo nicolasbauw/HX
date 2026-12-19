@@ -43,7 +43,7 @@ endif
 ?BMGETCHECK	equ 0F0h
 ?BMSETCHECK	equ 0F1h
 ?NCDESTROY	equ 82h
-?MAXITEMS	equ 64
+?MAXITEMS	equ 256
 
 ;--- window extra bytes of a dialog: as Windows (DLGWINDOWEXTRA, 30 bytes: DWL_MSGRESULT at 0,
 ;--- DWL_DLGPROC at 4, DWL_USER at 8, used by many dialog procedures), then the DLGSTATE

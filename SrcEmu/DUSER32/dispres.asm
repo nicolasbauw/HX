@@ -203,7 +203,12 @@ DISENUMHLP struct
 dwCnt		dd ?
 iModeIdx 	dd ?
 lpDevmode	dd ?
+dwFreq		dd ?
 DISENUMHLP ends
+
+		.const
+refreshrates dd 60, 75, 85, 100
+		.code
 
 filldevmode:
 ;--- as Windows: 5-5-5 modes are 16 bits, and a refresh rate is given (programs look for "...@60")
@@ -235,6 +240,9 @@ mycb proc vmode:dword, psvga:ptr SVGAINFO, parmx:dword
 		mov edx, [ecx].DISENUMHLP.lpDevmode
 		mov ecx, psvga
 		call filldevmode
+		mov ecx, parmx
+		mov eax, [ecx].DISENUMHLP.dwFreq
+		mov [edx].DEVMODEA.dmDisplayFrequency, eax
 		@mov eax, 1
 		ret
 skipitem:
@@ -268,6 +276,13 @@ local	svi:SVGAINFO
 			.endif
 		.elseif (ecx == ENUM_REGISTRY_SETTINGS)
 		.else
+;--- each VESA mode is listed at 60, 75, 85 and 100 Hz (as a graphics card lists them): demos pick a default
+;--- such as 800x600@75 in their setup list and, finding none, start the 3D device with no mode at all
+			mov eax, ecx
+			and eax, 3
+			mov eax, [refreshrates+eax*4]
+			mov parms.dwFreq, eax
+			shr ecx, 2
 			mov parms.iModeIdx,ecx
 			xor ecx, ecx
 			mov parms.dwCnt,ecx
