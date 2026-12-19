@@ -18,6 +18,12 @@ endif
 
 AllocConsole proc public
 
+;--- fork: a new Windows console reads lines (ENABLE_LINE_INPUT) ; HXGUIHLP has set
+;--- STDIN to mouse input only for GUI apps, so ReadConsoleA returned after one key
+;--- and the Enter key of an answer went to the window (fzn_kuka: the demo quit).
+	or g_consoleflags, ENABLE_LINE_INPUT
+	mov eax, 1
+
 if 0
 	invoke GetCurrentProcess
 	mov ecx, eax

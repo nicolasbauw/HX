@@ -980,6 +980,10 @@ module has C files only.
 A program that reads a few bytes before the start of its block (deep2 by Dilemma, an interpolation loop reading the key before the first one: 12 bytes before an array) finds the header of the block in a Windows heap. In HX's heap the first block of a new region started on a page boundary, and the page before was not mapped (access violation at 13620004 - 0Ch). `_growseg` (GROWSEG.ASM) now starts the first item of a non-contiguous new region one page later; the page joins the internal item that bridges the gap. deep2 then runs past 120 s.
 
 
+### 63. AllocConsole: the new console reads whole lines
+
+A Windows console reads lines by default (`ENABLE_LINE_INPUT`): `ReadConsoleA` returns when Enter is pressed. For a GUI program, HXGUIHLP sets the console input to mouse input only, so a GUI program that opens a console with `AllocConsole` and asks questions there had each `ReadConsoleA` return after a single key. kukka (Fuzzion, Euskal 2000) asks « multi-computer mode? » then « (M)ain or (C)omplementary? »: answering `n` Enter, `m` Enter gave the Enter to the second question, and the `m` then went to the demo's window, which quits on a key. `AllocConsole` (ALLCCONS.ASM) now turns line input on (echo and processed input stay off) and returns TRUE.
+
 
 ## Use with Bare86
 
