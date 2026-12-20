@@ -204,6 +204,14 @@ exit:
 		align 4
 ChangeDisplaySettingsA endp
 
+;--- ChangeDisplaySettingsExA: one display; the device name, the window and lParam are ignored.
+
+ChangeDisplaySettingsExA proc public lpszDeviceName:ptr BYTE, lpDevMode:ptr DEVMODEA, hwnd:DWORD, dwFlags:DWORD, lParam:ptr
+		invoke ChangeDisplaySettingsA, lpDevMode, dwFlags
+		ret
+		align 4
+ChangeDisplaySettingsExA endp
+
 DISENUMHLP struct
 dwCnt		dd ?
 iModeIdx 	dd ?
@@ -350,6 +358,14 @@ exit:
 		ret
 		align 4
 EnumDisplaySettingsA endp
+
+;--- EnumDisplaySettingsExA: dwFlags (EDS_RAWMODE, EDS_ROTATEDMODE) ignored.
+
+EnumDisplaySettingsExA proc public lpszDeviceName:ptr BYTE, iModeNum:DWORD, lpDevMode:ptr DEVMODEA, dwFlags:DWORD
+		invoke EnumDisplaySettingsA, lpszDeviceName, iModeNum, lpDevMode
+		ret
+		align 4
+EnumDisplaySettingsExA endp
 
 EnumDisplayDevicesA proc public uses ebx lpDevice:DWORD, iDevNum:Dword, lpDisplayDevice:ptr, dwFlags:DWORD
 

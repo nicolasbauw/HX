@@ -17,6 +17,7 @@ EXPORT {
  CallWindowProcW
  ChangeClipboardChain
  ChangeDisplaySettingsA
+ ChangeDisplaySettingsExA
  CharLowerA
  CharLowerBuffA
  CharLowerBuffW
@@ -85,6 +86,7 @@ EXPORT {
  EnumClipboardFormats
  EnumDisplayDevicesA
  EnumDisplaySettingsA
+ EnumDisplaySettingsExA
  EnumThreadWindows
  EnumWindows
  EqualRect
