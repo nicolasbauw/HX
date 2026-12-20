@@ -6,6 +6,7 @@
 .\midiout.ASM \
 .\midistrm.ASM \
 .\mixer.ASM \
+.\mmio.ASM \
 .\snd.ASM \
 .\thrdhelp.ASM \
 .\time.ASM \
