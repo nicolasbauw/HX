@@ -61,6 +61,8 @@ EXPORT {
  EnumFontFamiliesW
  EnumFontFamiliesExA
  EnumFontFamiliesExW
+ EnumFontsA
+ EnumFontsW
  EnumMetaFile
  Escape
  ExcludeClipRect

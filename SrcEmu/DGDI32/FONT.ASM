@@ -561,6 +561,90 @@ endif
         align 4
 EnumFontFamiliesExA endp
 
+;--- EnumFontsA: calls the callback once per font. lpFaceName NULL: one font per face,
+;--- else every size of that face. The fonts are those added with AddFontResource; if
+;--- none matches, the OEM fixed font ("Terminal", built from INT 43h) is enumerated,
+;--- since it is the font that CreateFont maps any request to.
+;--- Returns the value of the last callback call (1 if there was no call).
+
+ENUMFONTSPARM struct
+lParam		dd ?
+pCallBack	dd ?
+dwLast		dd ?
+dwCalls		dd ?
+ENUMFONTSPARM ends
+
+enumfontscb proc uses ebx pszFaceName:ptr byte, ptm:ptr TEXTMETRICA, lParam:DWORD
+
+local	elf:ENUMLOGFONTA
+
+		mov ebx, lParam
+		invoke _FillEnumLogFont, addr elf, ptm
+		invoke lstrcpyn, addr elf.elfLogFont.lfFaceName, pszFaceName, LF_FACESIZE
+		invoke lstrcpyn, addr elf.elfFullName, pszFaceName, LF_FACESIZE
+;--- TEXTMETRIC: bit 0 set = variable pitch; LOGFONT: 1 = fixed, 2 = variable
+		mov ecx, ptm
+		mov al, [ecx].TEXTMETRICA.tmPitchAndFamily
+		mov ah, al
+		and ah, 0F0h
+		and al, 1
+		inc al
+		or al, ah
+		mov elf.elfLogFont.lfPitchAndFamily, al
+		mov elf.elfLogFont.lfOutPrecision, 1	;OUT_STRING_PRECIS
+		mov elf.elfLogFont.lfClipPrecision, 2	;CLIP_STROKE_PRECIS
+		inc [ebx].ENUMFONTSPARM.dwCalls
+		push [ebx].ENUMFONTSPARM.lParam
+		push RASTER_FONTTYPE
+		push ptm
+		lea eax, elf
+		push eax
+		call [ebx].ENUMFONTSPARM.pCallBack
+		mov [ebx].ENUMFONTSPARM.dwLast, eax
+		ret
+		align 4
+enumfontscb endp
+
+EnumFontsA proc public hdc:DWORD, lpFaceName:ptr BYTE, lpFontFunc:FONTENUMPROC, lParam:DWORD
+
+local	parm:ENUMFONTSPARM
+local	logfont:LOGFONTA
+local	tm:TEXTMETRICA
+
+		mov eax, lParam
+		mov ecx, lpFontFunc
+		mov parm.lParam, eax
+		mov parm.pCallBack, ecx
+		mov parm.dwLast, 1
+		mov parm.dwCalls, 0
+		invoke RtlZeroMemory, addr logfont, sizeof LOGFONTA
+		mov ecx, lpFaceName
+		.if (ecx)
+			invoke lstrcpyn, addr logfont.lfFaceName, ecx, LF_FACESIZE
+		.endif
+		invoke _EnumFontResource, addr logfont, offset enumfontscb, addr parm
+		.if (!parm.dwCalls)
+			xor eax, eax
+			.if (logfont.lfFaceName)
+				invoke lstrcmpi, addr logfont.lfFaceName, CStr("Terminal")
+			.endif
+			.if (!eax)
+				invoke GetStockObject, OEM_FIXED_FONT
+				.if (eax)
+					mov eax, [eax].FONTOBJ.pFontRes
+				.endif
+				.if (eax)
+					invoke _FillTextMetric, addr tm, eax
+					invoke enumfontscb, CStr("Terminal"), addr tm, addr parm
+				.endif
+			.endif
+		.endif
+		mov eax, parm.dwLast
+		@strace <"EnumFontsA(", hdc, ", ", lpFaceName, ", ", lpFontFunc, ", ", lParam, ")=", eax>
+		ret
+		align 4
+EnumFontsA endp
+
 ;--- get truetype font information
 
 GetFontData proc public hdc:DWORD, dwTable:DWORD, dwOffset:DWORD, lpvBuffer:ptr, cbData:DWORD

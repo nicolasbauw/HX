@@ -137,6 +137,68 @@ GetTextFaceW endp
 protoEnumFontFamProc typedef proto :dword, :dword, :dword, :dword
 FONTENUMPROC typedef ptr protoEnumFontFamProc
 
+;--- EnumFontsW: EnumFontsA, with the LOGFONT and TEXTMETRIC converted to their wide forms
+
+EnumFontsA proto :DWORD, :ptr BYTE, :ptr, :DWORD
+
+ENUMFONTSWPARM struct
+lParam		dd ?
+pCallBack	dd ?
+ENUMFONTSWPARM ends
+
+enumfontswcb proc uses esi edi lplf:ptr LOGFONTA, lptm:ptr TEXTMETRICA, dwType:DWORD, lParam:DWORD
+
+local	lfw:LOGFONTW
+local	tmw[60]:BYTE	;TEXTMETRICW: 11 dwords, 4 wide chars, 5 bytes
+
+		mov esi, lplf
+		invoke RtlMoveMemory, addr lfw, esi, LOGFONTA.lfFaceName
+		invoke MultiByteToWideChar, CP_ACP, 0, addr [esi].LOGFONTA.lfFaceName, -1, addr lfw.lfFaceName, LF_FACESIZE
+		mov esi, lptm
+		lea edi, tmw
+		mov ecx, 11
+		rep movsd
+		mov ecx, 4
+		xor eax, eax
+@@:
+		lodsb
+		stosw
+		loop @B
+		movsd
+		movsb
+		mov edx, lParam
+		push [edx].ENUMFONTSWPARM.lParam
+		push dwType
+		lea eax, tmw
+		push eax
+		lea eax, lfw
+		push eax
+		call [edx].ENUMFONTSWPARM.pCallBack
+		ret
+		align 4
+enumfontswcb endp
+
+EnumFontsW proc public hdc:DWORD, lpFaceName:ptr WORD, lpFontFunc:FONTENUMPROC, lParam:DWORD
+
+local	parm:ENUMFONTSWPARM
+local	szFace[LF_FACESIZE]:byte
+
+		mov eax, lParam
+		mov ecx, lpFontFunc
+		mov parm.lParam, eax
+		mov parm.pCallBack, ecx
+		xor edx, edx
+		.if (lpFaceName)
+			invoke WideCharToMultiByte, CP_ACP, 0, lpFaceName, -1, addr szFace, LF_FACESIZE, 0, 0
+			mov szFace[LF_FACESIZE-1], 0
+			lea edx, szFace
+		.endif
+		invoke EnumFontsA, hdc, edx, offset enumfontswcb, addr parm
+		@strace <"EnumFontsW(", hdc, ", ", lpFaceName, ", ", lpFontFunc, ", ", lParam, ")=", eax>
+		ret
+		align 4
+EnumFontsW endp
+
 EnumFontFamiliesW proc public uses esi hdc:DWORD, lpszFamily:ptr WORD, lpEnumFontFamProc:FONTENUMPROC, lParam:DWORD
 
 		xor eax, eax

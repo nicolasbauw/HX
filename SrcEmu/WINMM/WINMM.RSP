@@ -56,6 +56,27 @@ EXPORT {
  mixerMessage
  mixerOpen
  mixerSetControlDetails
+ mmioAdvance
+ mmioAscend
+ mmioClose
+ mmioCreateChunk
+ mmioDescend
+ mmioFlush
+ mmioGetInfo
+ mmioInstallIOProcA
+ mmioInstallIOProcW
+ mmioOpenA
+ mmioOpenW
+ mmioRead
+ mmioRenameA
+ mmioRenameW
+ mmioSeek
+ mmioSendMessage
+ mmioSetBuffer
+ mmioSetInfo
+ mmioStringToFOURCCA
+ mmioStringToFOURCCW
+ mmioWrite
  PlaySoundA
  sndPlaySoundA
  timeBeginPeriod

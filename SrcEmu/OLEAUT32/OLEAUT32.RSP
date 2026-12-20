@@ -32,6 +32,8 @@ EXPORT {
  SysStringByteLen       .149
  SysAllocStringByteLen  .150
  LoadTypeLib            .161
+ LoadRegTypeLib         .162
+ RegisterTypeLib        .163
  QueryPathOfRegTypeLib  .164
  VariantTimeToSystemTime .185
  GetErrorInfo           .200

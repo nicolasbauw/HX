@@ -346,4 +346,68 @@ VerQueryValueW proc public pBlock:ptr, lpSubBlock:ptr WORD, lplpBuffer:ptr ptr, 
 
 VerQueryValueW endp
 
+;--- VerInstallFileA: copies szSrcDir\szSrcFileName to szDestDir\szDestFileName.
+;--- No version comparison and no LZ expansion: the file is copied as is.
+
+VIF_CANNOTCREATE	equ 00000800h
+VIF_CANNOTREADSRC	equ 00010000h
+
+_MakePath proc pszDest:ptr BYTE, pszDir:ptr BYTE, pszFile:ptr BYTE
+
+	mov ecx, pszDest
+	mov byte ptr [ecx], 0
+	.if (pszDir)
+		invoke lstrcpyn, pszDest, pszDir, MAX_PATH - 1
+		invoke lstrlen, pszDest
+		.if (eax)
+			mov ecx, pszDest
+			mov dl, [ecx+eax-1]
+			.if ((dl != '\') && (dl != '/') && (dl != ':'))
+				mov word ptr [ecx+eax], '\'
+			.endif
+		.endif
+	.endif
+	invoke lstrlen, pszDest
+	mov ecx, MAX_PATH
+	sub ecx, eax
+	add eax, pszDest
+	invoke lstrcpyn, eax, pszFile, ecx
+	ret
+	align 4
+
+_MakePath endp
+
+VerInstallFileA proc public uFlags:dword, szSrcFileName:ptr BYTE, szDestFileName:ptr BYTE,
+		szSrcDir:ptr BYTE, szDestDir:ptr BYTE, szCurDir:ptr BYTE, szTmpFile:ptr BYTE, lpuTmpFileLen:ptr dword
+
+local	szSrc[MAX_PATH+4]:byte
+local	szDst[MAX_PATH+4]:byte
+
+	mov ecx, lpuTmpFileLen
+	.if (ecx)
+		mov edx, szTmpFile
+		.if (edx && dword ptr [ecx])
+			mov byte ptr [edx], 0
+		.endif
+		mov dword ptr [ecx], 0
+	.endif
+	invoke _MakePath, addr szSrc, szSrcDir, szSrcFileName
+	invoke _MakePath, addr szDst, szDestDir, szDestFileName
+	invoke GetFileAttributesA, addr szSrc
+	.if (eax == -1)
+		mov eax, VIF_CANNOTREADSRC
+	.else
+		invoke CopyFileA, addr szSrc, addr szDst, FALSE
+		.if (eax)
+			xor eax, eax
+		.else
+			mov eax, VIF_CANNOTCREATE
+		.endif
+	.endif
+	@strace <"VerInstallFileA(", uFlags, ", ", szSrcFileName, ", ", szDestFileName, ", ", szSrcDir, ", ", szDestDir, ", ...)=", eax>
+	ret
+	align 4
+
+VerInstallFileA endp
+
 	end
