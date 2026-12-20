@@ -716,7 +716,34 @@ local	sfd:DDSURFACEDESC
 	and dx, VESAATTR_IS_GFX_MODE or VESAATTR_LFB_SUPPORTED or VESAATTR_SUPPORTED
 	.if (dx == (VESAATTR_IS_GFX_MODE or VESAATTR_LFB_SUPPORTED or VESAATTR_SUPPORTED))
 		invoke FillDDSD, pSVGA, addr sfd
+;--- a surface description given to EnumDisplayModes selects the modes by its width, height,
+;--- bits per pixel and refresh rate (the fields its dwFlags names)
 		mov ecx,pMyContext
+		mov edx,[ecx].ENUMMODECONTEXT.lpDDSurfaceDesc
+		.if (edx)
+			xor eax, eax
+			.if ([edx].DDSURFACEDESC.dwFlags & DDSD_WIDTH)
+				mov ecx, [edx].DDSURFACEDESC.dwWidth
+				cmp ecx, sfd.dwWidth
+				jnz skipmode
+			.endif
+			.if ([edx].DDSURFACEDESC.dwFlags & DDSD_HEIGHT)
+				mov ecx, [edx].DDSURFACEDESC.dwHeight
+				cmp ecx, sfd.dwHeight
+				jnz skipmode
+			.endif
+			.if ([edx].DDSURFACEDESC.dwFlags & DDSD_PIXELFORMAT)
+				mov ecx, [edx].DDSURFACEDESC.ddpfPixelFormat.dwRGBBitCount
+				cmp ecx, sfd.ddpfPixelFormat.dwRGBBitCount
+				jnz skipmode
+			.endif
+			.if (([edx].DDSURFACEDESC.dwFlags & DDSD_REFRESHRATE) && [edx].DDSURFACEDESC.dwRefreshRate)
+				mov ecx, [edx].DDSURFACEDESC.dwRefreshRate
+				cmp ecx, sfd.dwRefreshRate
+				jnz skipmode
+			.endif
+			mov ecx,pMyContext
+		.endif
 		invoke [ecx].ENUMMODECONTEXT.lpCallback, addr sfd, [ecx].ENUMMODECONTEXT.lpContext
 		.if (eax == DDENUMRET_OK)
 			xor eax, eax	;continue!
@@ -725,6 +752,7 @@ local	sfd:DDSURFACEDESC
 		.endif
 		@strace <"DirectDraw::EnumDisplayModesCallback(", sfd.dwWidth, ", ", sfd.dwHeight, ", ", sfd.ddpfPixelFormat.dwRGBBitCount, ")=", eax>
 	.endif
+skipmode:
 	ret
 	align 4
 
@@ -734,12 +762,8 @@ mycb endp
 
 EnumDisplayModes proc pThis:ptr DDOBJ, dwFlags:DWORD, pDDSurfaceDesc:ptr DDSURFACEDESC, lpContext:ptr, pEnumCallback:dword
 
-	.if (!pDDSurfaceDesc)
-		invoke EnumVesaModes, offset mycb, addr pThis
-		mov eax, DD_OK
-	.else
-		mov eax, E_FAIL
-	.endif
+	invoke EnumVesaModes, offset mycb, addr pThis
+	mov eax, DD_OK
 	@strace <"DirectDraw::EnumDisplayModes(", pThis, ", ", dwFlags, ", ", pDDSurfaceDesc, ", ", lpContext, ", ", pEnumCallback, ")=", eax>
 	ret
 	align 4
@@ -1208,8 +1232,24 @@ _TestCooperativeLevel endp
 GetDeviceIdentifier:
 	sub dword ptr [esp+4], DDOBJ.vft2
 
-_GetDeviceIdentifier proc pThis:ptr DDOBJ, lpDDID:LPDDDEVICEIDENTIFIER, dwFlags:DWORD
-	mov eax, DDERR_UNSUPPORTED
+;--- a display driver with a name and no identifiers (D3D7 frameworks skip a driver that has no
+;--- identifier, then find no device and exit: Huojuvat Pulisongit). DDDEVICEIDENTIFIER (1064 bytes)
+;--- is filled; DDDEVICEIDENTIFIER2 of IDirectDraw7 has 4 more bytes (dwWHQLLevel), left as they are.
+
+_GetDeviceIdentifier proc uses edi pThis:ptr DDOBJ, lpDDID:LPDDDEVICEIDENTIFIER, dwFlags:DWORD
+	mov edi, lpDDID
+	.if (edi)
+		mov ecx, 1064/4
+		xor eax, eax
+		rep stosd
+		mov edi, lpDDID
+		invoke lstrcpy, edi, CStr("ddraw.dll")
+		lea eax, [edi+512]
+		invoke lstrcpy, eax, CStr("HX DirectDraw (VESA)")
+		mov eax, DD_OK
+	.else
+		mov eax, DDERR_INVALIDPARAMS
+	.endif
 	@strace <"DirectDraw4::GetDeviceIdentifier(", pThis, ", ", lpDDID, ", ", dwFlags, ")=", eax>
 	ret
 	align 4
