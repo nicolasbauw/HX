@@ -399,6 +399,13 @@ HeapFree endp
 HeapAlloc proc public uses ebx esi edi hHeap:dword, flags:dword, dwBytes:dword
 
 	mov ecx,dwBytes
+;--- bare86: a large block reads as zeros, as on Windows NT, whose heap decommits the pages of large
+;--- free blocks (they come back zeroed); Viping (Assembly 99) mallocs 1000 objects and only
+;--- initializes those its 3DS file has, the others must have a face count of 0
+	cmp ecx,10000h
+	jb @F
+	or flags,HEAP_ZERO_MEMORY
+@@:
 	mov edi,flags
 	cmp ecx,_HEAP_MAXREQ
 	ja error

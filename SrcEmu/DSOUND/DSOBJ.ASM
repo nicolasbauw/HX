@@ -225,8 +225,9 @@ local	woc:WAVEOUTCAPSA
 			mov eax, DSERR_INVALIDPARAM
 			jmp exit
 		.endif
-		shr ecx, 2
-		dec ecx
+;--- clear the DSCAPS fields only, never dwSize bytes: Viping (FMOD 3) passes an uninitialized
+;--- dwSize, a stack value that wiped the stack, the DLLs above it and the kernel heap
+		mov ecx, (sizeof DSCAPS - 4) / 4
 		lea edi, [edx].DSCAPS.dwFlags
 		xor eax, eax
 		rep stosd
