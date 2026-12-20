@@ -32,6 +32,20 @@ EXPORTS
  ImageList_SetDragCursorImage
  ImageList_SetIconSize
  ImageList_Write
+ ImageList_Replace
+ ImageList_AddMasked
+ ImageList_GetImageInfo
+ ImageList_GetIcon
+ ImageList_SetOverlayImage
+ ImageList_LoadImageA
+ ImageList_Merge
+ ImageList_Duplicate
+ ImageList_SetImageCount
+ ImageList_Copy
+ ImageList_DrawIndirect
+ _TrackMouseEvent
+ CreateToolbarEx
+ CreateUpDownControl
  CreatePropertySheetPage  @18
  CreatePropertySheetPageA @19
  PropertySheet            @87

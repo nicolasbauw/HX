@@ -233,4 +233,105 @@ ImageList_Write proc public p1:dword, p2:dword
 	align 4
 ImageList_Write endp
 
+;--- more dummies: a program compressed by UPX resolves its imports by GetProcAddress and exits
+;--- silently when one is missing (Romance asks for ImageList_Replace).
+
+ImageList_Replace proc public p1:dword, p2:dword, p3:dword, p4:dword
+	xor eax, eax
+	@strace <"ImageList_Replace()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_Replace endp
+
+ImageList_AddMasked proc public p1:dword, p2:dword, p3:dword
+	mov eax, -1
+	@strace <"ImageList_AddMasked()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_AddMasked endp
+
+ImageList_GetImageInfo proc public p1:dword, p2:dword, p3:dword
+	xor eax, eax
+	@strace <"ImageList_GetImageInfo()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_GetImageInfo endp
+
+ImageList_GetIcon proc public p1:dword, p2:dword, p3:dword
+	xor eax, eax
+	@strace <"ImageList_GetIcon()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_GetIcon endp
+
+ImageList_SetOverlayImage proc public p1:dword, p2:dword, p3:dword
+	xor eax, eax
+	@strace <"ImageList_SetOverlayImage()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_SetOverlayImage endp
+
+ImageList_LoadImageA proc public p1:dword, p2:dword, p3:dword, p4:dword, p5:dword, p6:dword, p7:dword
+	xor eax, eax
+	@strace <"ImageList_LoadImageA()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_LoadImageA endp
+
+ImageList_Merge proc public p1:dword, p2:dword, p3:dword, p4:dword, p5:dword, p6:dword
+	xor eax, eax
+	@strace <"ImageList_Merge()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_Merge endp
+
+ImageList_Duplicate proc public p1:dword
+	xor eax, eax
+	@strace <"ImageList_Duplicate()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_Duplicate endp
+
+ImageList_SetImageCount proc public p1:dword, p2:dword
+	xor eax, eax
+	@strace <"ImageList_SetImageCount()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_SetImageCount endp
+
+ImageList_Copy proc public p1:dword, p2:dword, p3:dword, p4:dword, p5:dword
+	xor eax, eax
+	@strace <"ImageList_Copy()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_Copy endp
+
+ImageList_DrawIndirect proc public p1:dword
+	xor eax, eax
+	@strace <"ImageList_DrawIndirect()=", eax, " *** unsupp ***">
+	ret
+	align 4
+ImageList_DrawIndirect endp
+
+_TrackMouseEvent proc public p1:dword
+	xor eax, eax
+	@strace <"_TrackMouseEvent()=", eax, " *** unsupp ***">
+	ret
+	align 4
+_TrackMouseEvent endp
+
+CreateToolbarEx proc public p1:dword, p2:dword, p3:dword, p4:dword, p5:dword, p6:dword, p7:dword, p8:dword, p9:dword, p10:dword, p11:dword, p12:dword, p13:dword
+	xor eax, eax
+	@strace <"CreateToolbarEx()=", eax, " *** unsupp ***">
+	ret
+	align 4
+CreateToolbarEx endp
+
+CreateUpDownControl proc public p1:dword, p2:dword, p3:dword, p4:dword, p5:dword, p6:dword, p7:dword, p8:dword, p9:dword, p10:dword, p11:dword, p12:dword
+	xor eax, eax
+	@strace <"CreateUpDownControl()=", eax, " *** unsupp ***">
+	ret
+	align 4
+CreateUpDownControl endp
+
 	end
