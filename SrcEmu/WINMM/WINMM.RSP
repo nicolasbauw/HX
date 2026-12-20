@@ -95,4 +95,12 @@ EXPORT {
  timeGetSystemTime
  waveOutSetPlaybackRate
  waveOutGetPlaybackRate
+ waveOutBreakLoop
+ waveOutGetPitch
+ waveOutSetPitch
+ waveOutMessage
+ waveInGetPosition
+ waveInGetID
+ waveInGetErrorTextA
+ waveInMessage
 }

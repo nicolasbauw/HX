@@ -761,4 +761,48 @@ waveOutGetPlaybackRate proc public hwo:DWORD, pdwRate:ptr DWORD
 	align 4
 waveOutGetPlaybackRate endp
 
+;--- waveOutBreakLoop: the looping block being played ends at the end of its current pass (its count of loops
+;--- is cleared); pitch and messages are not supported.
+
+waveOutBreakLoop proc public hwo:DWORD
+	mov ecx, hwo
+	.if (ecx && (ecx == g_dwHWO))
+		mov ecx, [ecx].WAVEOBJ.pWaveHdr
+		.while (ecx)
+			.if ([ecx].WAVEHDR.dwFlags & WHDR_BEGINLOOP)
+				mov [ecx].WAVEHDR.dwLoops, 0
+				.break
+			.endif
+			mov ecx, [ecx].WAVEHDR.lpNext
+		.endw
+		mov eax, MMSYSERR_NOERROR
+	.else
+		mov eax, MMSYSERR_INVALHANDLE
+	.endif
+	@strace <"waveOutBreakLoop(", hwo, ")=", eax>
+	ret
+	align 4
+waveOutBreakLoop endp
+
+waveOutGetPitch proc public hwo:DWORD, pdwPitch:ptr DWORD
+	mov eax, MMSYSERR_NOTSUPPORTED
+	@strace <"waveOutGetPitch(", hwo, ", ", pdwPitch, ")=", eax, " *** unsupp ***">
+	ret
+	align 4
+waveOutGetPitch endp
+
+waveOutSetPitch proc public hwo:DWORD, dwPitch:DWORD
+	mov eax, MMSYSERR_NOTSUPPORTED
+	@strace <"waveOutSetPitch(", hwo, ", ", dwPitch, ")=", eax, " *** unsupp ***">
+	ret
+	align 4
+waveOutSetPitch endp
+
+waveOutMessage proc public hwo:DWORD, uMsg:DWORD, dw1:DWORD, dw2:DWORD
+	mov eax, MMSYSERR_NOTSUPPORTED
+	@strace <"waveOutMessage(", hwo, ", ", uMsg, ")=", eax, " *** unsupp ***">
+	ret
+	align 4
+waveOutMessage endp
+
 	end

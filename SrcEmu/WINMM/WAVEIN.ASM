@@ -92,4 +92,32 @@ waveInUnprepareHeader proc public hwi:DWORD, pwh:ptr WAVEHDR, cbwh:DWORD
 		align 4
 waveInUnprepareHeader endp
 
+waveInGetPosition proc public hwi:DWORD, pmmt:ptr MMTIME, cbmmt:DWORD
+		mov eax, MMSYSERR_NODRIVER
+		@strace <"waveInGetPosition(", hwi, ", ", pmmt, ", ", cbmmt, ")=", eax, " *** unsupp ***">
+		ret
+		align 4
+waveInGetPosition endp
+
+waveInGetID proc public hwi:DWORD, pDeviceID:ptr DWORD
+		mov eax, MMSYSERR_NODRIVER
+		@strace <"waveInGetID(", hwi, ", ", pDeviceID, ")=", eax, " *** unsupp ***">
+		ret
+		align 4
+waveInGetID endp
+
+waveInGetErrorTextA proc public mmrError:DWORD, pszText:ptr BYTE, cchText:DWORD
+		mov eax, MMSYSERR_NODRIVER
+		@strace <"waveInGetErrorTextA(", mmrError, ", ", pszText, ", ", cchText, ")=", eax>
+		ret
+		align 4
+waveInGetErrorTextA endp
+
+waveInMessage proc public hwi:DWORD, uMsg:DWORD, dw1:DWORD, dw2:DWORD
+		mov eax, MMSYSERR_NOTSUPPORTED
+		@strace <"waveInMessage(", hwi, ", ", uMsg, ")=", eax, " *** unsupp ***">
+		ret
+		align 4
+waveInMessage endp
+
 		end
