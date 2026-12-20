@@ -7,5 +7,6 @@ EXPORTS
  GetFileVersionInfoSizeA
  GetFileVersionInfoSizeW
  GetFileVersionInfoW
+ VerInstallFileA
  VerQueryValueA
  VerQueryValueW
