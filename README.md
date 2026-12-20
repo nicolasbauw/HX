@@ -1002,6 +1002,14 @@ The two functions were missing, so programs that import them stopped at load tim
 
 `EnumDisplayModes` with a surface description answered `E_FAIL`; the description now selects the modes by width, height, bits per pixel and refresh rate (the fields its flags name). `GetDeviceIdentifier` answered `DDERR_UNSUPPORTED`; it now returns a driver named "ddraw.dll" / "HX DirectDraw (VESA)" with zero identifiers. Direct3D 7 frameworks skipped a driver without identifiers, found no device and exited.
 
+### 68. DSOUND: GetCaps clears only the DSCAPS fields
+
+`IDirectSound::GetCaps` rejected a `dwSize` below 0x60 and otherwise zeroed `dwSize / 4 - 1` dwords. FMOD 3 (Viping, Assembly 99) never sets `dwSize` in its local `DSCAPS`, so the stack garbage it passed made `rep stosd` wipe the stack, the DLLs above it and the kernel heap, until a page fault; the exception handlers then nested until the stack overflowed and the demo spun on a black screen. It now clears exactly `sizeof DSCAPS - 4` bytes (the small-size rejection is kept; Wine does the same).
+
+### 69. DKRNL32: HeapAlloc returns zeroed blocks of 64 KB and more
+
+On Windows NT the heap decommits the pages of large free blocks, so a large `HeapAlloc`/`malloc` reads as zeros. Viping allocates 1000 scene objects and initializes only those its 3DS file holds, then walks all 1000 expecting a face count of 0 in the others; with a block reused from freed memory it crashed on garbage. `HeapAlloc` now adds `HEAP_ZERO_MEMORY` when the request is 64 KB or more.
+
 ## Use with Bare86
 
 [Bare86](https://github.com/nicolasbauw/bare86) downloads the official HX package on
