@@ -104,6 +104,7 @@ NTOFS		equ 600h	;offset of the loader's own copy of the NT headers (faithful hea
 ?SEARCHMODINIMP equ 1	;std=1, 1=search module in list in DoImport
 ?FASTIMPDIRSCAN equ 0	;std 0, 0=call LoadModule32 always,1=just incr counter
 ?NOGUIAPPS		equ 1	;std=1, 1=dont load gui apps
+?MAXCOMMITSTACK	equ 1000000h	;stack reserve raised to a larger commit, up to 16 MB
 ?DPMI10 		= 1		;std=1, 1=use DPMI10 memory alloc if available		 
 ?SETSECATTR 	= 1		;std=1, 1=set section page attributes
 ?DISCARDSECTION	= 1		;std=1, 1=release memory for discardable sections
@@ -720,6 +721,26 @@ if ?NOGUIAPPS
 	jbe @F
 	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, eax
 @@:
+
+;--- Windows NT raises the reserve to the commit when the commit is larger
+;--- (Solids of Revolution: reserve 64 kB, commit 512 MB, 2.6 MB of locals).
+;--- The whole reserve is memory here: limit it to ?MAXCOMMITSTACK, and the
+;--- commit to the reserve (CreateThread commits it below the top of its stack).
+
+	mov eax,[edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackCommit
+	cmp eax,[edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve
+	jbe @F
+	cmp eax,?MAXCOMMITSTACK
+	jbe stkcommitok
+	mov eax,?MAXCOMMITSTACK
+stkcommitok:
+	add eax,0FFFFh
+	and eax,0FFFF0000h
+	cmp eax,[edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve
+	jbe @F
+	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, eax
+	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackCommit, eax
+@@:
 	@printf <"LoadPEModule: pTaskStk=%X DPMILDR=%X",lf>, cs:[wTDStk], cs:wEnvFlgs
 	cmp cs:[wTDStk],offset starttaskstk
 	jz @F
@@ -846,6 +867,14 @@ allocok:
 @@:
 	mov dword ptr [edx - NTOFS + 3Ch], NTOFS
 hdrdone:
+;--- the stack sizes the loader settled on (see ?MAXCOMMITSTACK) go to the header the
+;--- program and DKRNL32 read (stack bottom, CreateThread): a no-op if unchanged.
+	mov eax, [edx - NTOFS + 3Ch]
+	lea eax, [eax + edx - NTOFS]
+	mov ecx, [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve
+	mov [eax].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, ecx
+	mov ecx, [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackCommit
+	mov [eax].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackCommit, ecx
 endif	;?USESTACK
 
 ;--------------------------------- now read object table
