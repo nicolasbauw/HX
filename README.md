@@ -1023,6 +1023,10 @@ release's notes.
 - Please report bugs of HX itself upstream. Report here only what concerns the
   changes listed above.
 
+### 70. DKRNL32: the thread time slice is 10 ms (was 20 ms)
+
+With a 20 ms slice, a thread that has just woken waits for the others' slices in the round-robin (the dispatcher ignores thread priorities, and FMOD asks for THREAD_PRIORITY_TIME_CRITICAL for its mixer thread) before it runs. FMOD 3 mixes 30 ms ahead into its DirectSound buffer and polls it every 30 ms: with the 20 ms slice about 45% of its polls came 50 to 80 ms apart, so the play cursor overtook what it had written and the buffer was played again (Wonder by Sunflower: a 165 ms block repeating, heard as crackle; the same bytes came back every 29106 bytes, the size of FMOD's buffer). With 10 ms fewer than 3% of the polls are more than 50 ms apart and the repeats are gone. A 5 ms slice also fixed it but broke Steam by Dejavu (it moves the thresholds below which `Sleep` and timers wait on a waitable timer instead of polling the tick count); 10 ms keeps it working. `?TIMESLICE` is the only change, in `DKRNL32.INC`.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be

@@ -39,7 +39,7 @@ endif
 ?ASYNCSTART		equ 5Ch	;offset in THREAD_INFORMATION_BLOCK
 
 if ?USERTC
-?TIMESLICE		equ 20
+?TIMESLICE		equ 10
 else
 ?TIMESLICE		equ 55
 endif
