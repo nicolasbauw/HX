@@ -990,6 +990,18 @@ A Windows console reads lines by default (`ENABLE_LINE_INPUT`): `ReadConsoleA` r
 
 
 
+### 65. Missing exports that made packed programs exit silently
+
+An executable packed with UPX imports one function per DLL; the real imports are resolved later with `GetProcAddress`, and when one is missing the stub calls `ExitProcess` without a word (the exit code is a leftover register value, 23 for several). The exports the demos asked for were added: WINMM `waveOutBreakLoop` (it really stops the loop), `waveOutGetPitch/SetPitch`, `waveOutMessage`, `waveInGetPosition/GetID/GetErrorTextA/Message`; DGDI32 `RemoveFontResourceA/ExA`, `AddFontResourceExA`; COMCTL32 `ImageList_Replace` and 13 more dummies; OLE32 `CoRegisterMessageFilter` (MFC `AfxOleInit` calls it without checking), `CoFreeUnusedLibraries`, `CoFreeAllLibraries`; DUSER32 `ChangeDisplaySettingsExA`, `EnumDisplaySettingsExA`.
+
+### 66. QUARTZ: AMGetErrorTextA/W
+
+The two functions were missing, so programs that import them stopped at load time ("import not found"). They answer "Error 0xHHHHHHHH".
+
+### 67. DDRAW: EnumDisplayModes with a filter, GetDeviceIdentifier
+
+`EnumDisplayModes` with a surface description answered `E_FAIL`; the description now selects the modes by width, height, bits per pixel and refresh rate (the fields its flags name). `GetDeviceIdentifier` answered `DDERR_UNSUPPORTED`; it now returns a driver named "ddraw.dll" / "HX DirectDraw (VESA)" with zero identifiers. Direct3D 7 frameworks skipped a driver without identifiers, found no device and exited.
+
 ## Use with Bare86
 
 [Bare86](https://github.com/nicolasbauw/bare86) downloads the official HX package on
