@@ -5,6 +5,9 @@ OPTION FUZZYEXPORT
 EXPORT {
  AbortDoc
  AddFontResourceA
+ AddFontResourceExA
+ RemoveFontResourceA
+ RemoveFontResourceExA
  AnimatePalette
  Arc
  BitBlt

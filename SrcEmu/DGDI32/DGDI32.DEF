@@ -4,6 +4,9 @@ LIBRARY GDI32
 EXPORTS
  AbortDoc
  AddFontResourceA
+ AddFontResourceExA
+ RemoveFontResourceA
+ RemoveFontResourceExA
  AnimatePalette
  Arc
  BitBlt

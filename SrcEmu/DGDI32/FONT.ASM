@@ -160,6 +160,30 @@ done:
 
 AddFontResourceA endp
 
+;--- AddFontResourceExA: flags (FR_PRIVATE, FR_NOT_ENUM) ignored.
+;--- RemoveFontResource(Ex)A: the fonts stay loaded until the program exits (they are not tied to their file);
+;--- TRUE, as Windows answers for a font that was added.
+
+AddFontResourceExA proc public lpszFilename:ptr BYTE, fl:DWORD, pdv:ptr
+		invoke AddFontResourceA, lpszFilename
+		ret
+		align 4
+AddFontResourceExA endp
+
+RemoveFontResourceA proc public lpszFilename:ptr BYTE
+		mov eax, 1
+		@strace <"RemoveFontResourceA(", lpszFilename, ")=", eax>
+		ret
+		align 4
+RemoveFontResourceA endp
+
+RemoveFontResourceExA proc public lpszFilename:ptr BYTE, fl:DWORD, pdv:ptr
+		mov eax, 1
+		@strace <"RemoveFontResourceExA(", lpszFilename, ")=", eax>
+		ret
+		align 4
+RemoveFontResourceExA endp
+
 ;--- find a matching font resource 
 
 _FindFontResource proc public uses ebx esi edi lpLogFont:ptr LOGFONTA
