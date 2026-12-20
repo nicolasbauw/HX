@@ -1027,6 +1027,18 @@ release's notes.
 
 With a 20 ms slice, a thread that has just woken waits for the others' slices in the round-robin (the dispatcher ignores thread priorities, and FMOD asks for THREAD_PRIORITY_TIME_CRITICAL for its mixer thread) before it runs. FMOD 3 mixes 30 ms ahead into its DirectSound buffer and polls it every 30 ms: with the 20 ms slice about 45% of its polls came 50 to 80 ms apart, so the play cursor overtook what it had written and the buffer was played again (Wonder by Sunflower: a 165 ms block repeating, heard as crackle; the same bytes came back every 29106 bytes, the size of FMOD's buffer). With 10 ms fewer than 3% of the polls are more than 50 ms apart and the repeats are gone. A 5 ms slice also fixed it but broke Steam by Dejavu (it moves the thresholds below which `Sleep` and timers wait on a waitable timer instead of polling the tick count); 10 ms keeps it working. `?TIMESLICE` is the only change, in `DKRNL32.INC`.
 
+### 71. DGDI32: EnumFontsA and EnumFontsW
+
+The programs written in Delphi (Kolor's china, herbst77, space-relations) import `EnumFontsA` and left at once when it was missing. It calls the callback once per face, or once per size of the face named; the fonts are those added with `AddFontResource`, and when none matches, the OEM fixed font is reported under the name "Terminal" (the font `CreateFont` maps every request to). The callback gets the LOGFONT, the TEXTMETRIC and `RASTER_FONTTYPE`; the return value is that of the last call (1 when there was none). `EnumFontsW` converts to and from Unicode around it.
+
+### 72. WINMM: the mmio functions
+
+The 21 `mmio*` functions (`mmioOpenA/W`, `Close`, `Read`, `Write`, `Seek`, `GetInfo`, `SetInfo`, `Advance`, `Descend`, `Ascend`, `CreateChunk`, `Flush`, `SetBuffer`, `SendMessage`, `Rename`, `StringToFOURCC`, `InstallIOProc`) are new, in `MMIO.ASM`: DOS files and memory files, buffered or direct access, installable I/O procedures, and the RIFF chunk functions with the size fix-up and the pad byte. Memory files cannot grow, `MMIO_GETTEMP` is not supported and the Unicode I/O procedures are treated as ANSI. toypush and toypushe (fxsys.exe) need them and now run.
+
+### 73. OLEAUT32: RegisterTypeLib and LoadRegTypeLib; VERSION: VerInstallFileA
+
+HX keeps no registry of type libraries: `RegisterTypeLib` (ordinal 163) succeeds when given a library and a path, and `LoadRegTypeLib` (162) sets `*pptlib` to NULL and returns `TYPE_E_LIBNOTREGISTERED`. `VerInstallFileA` copies the file as it is, with no version comparison and no LZ expansion, and returns 0, `VIF_CANNOTREADSRC` or `VIF_CANNOTCREATE`. Both were imported by the Visual Basic setup stub of randomruk, which still cannot finish the installation.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
