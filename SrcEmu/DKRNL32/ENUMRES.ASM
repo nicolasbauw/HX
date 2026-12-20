@@ -48,7 +48,7 @@ local	szType[256]:byte
 @@:
 			lodsw
 			stosb
-			loopz @B
+			loop @B		;not loopz: the flags are those of "and edx, edx" (ZF=0), a name had 1 char
 			mov al,0
 			stosb
 			.if (lpszType)
