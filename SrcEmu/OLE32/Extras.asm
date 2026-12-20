@@ -70,4 +70,30 @@ StringFromCLSID proc public p1:dword, p2:dword
 		align 4
 StringFromCLSID endp
 
+;--- CoRegisterMessageFilter: no message filter (one apartment, no outgoing calls); the previous one is NULL.
+;--- MFC (AfxOleInit) resolves it by GetProcAddress and calls it without checking.
+
+CoRegisterMessageFilter proc public lpMessageFilter:dword, lplpMessageFilter:ptr dword
+		mov ecx, lplpMessageFilter
+		.if (ecx)
+			mov dword ptr [ecx], 0
+		.endif
+		xor eax, eax
+		@strace <"CoRegisterMessageFilter(", lpMessageFilter, ", ", lplpMessageFilter, ")=", eax>
+		ret
+		align 4
+CoRegisterMessageFilter endp
+
+CoFreeUnusedLibraries proc public
+		@strace <"CoFreeUnusedLibraries()">
+		ret
+		align 4
+CoFreeUnusedLibraries endp
+
+CoFreeAllLibraries proc public
+		@strace <"CoFreeAllLibraries()">
+		ret
+		align 4
+CoFreeAllLibraries endp
+
 		end

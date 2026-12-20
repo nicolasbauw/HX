@@ -13,6 +13,9 @@ EXPORT {
  CLSIDFromString
  CoCreateGuid
  CoCreateInstance
+ CoFreeAllLibraries
+ CoFreeUnusedLibraries
+ CoRegisterMessageFilter
  CoGetClassObject
  CoGetMalloc
  CoInitialize
