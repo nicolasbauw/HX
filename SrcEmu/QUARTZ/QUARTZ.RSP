@@ -2,4 +2,6 @@ OPTION MODNAME=QUARTZ
 EXPORT {
  DllGetClassObject
  DllCanUnloadNow
+ AMGetErrorTextA
+ AMGetErrorTextW
 }

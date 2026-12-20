@@ -2,3 +2,5 @@ LIBRARY QUARTZ
 EXPORTS
     DllGetClassObject  @1
     DllCanUnloadNow    @2
+    AMGetErrorTextA    @3
+    AMGetErrorTextW    @4

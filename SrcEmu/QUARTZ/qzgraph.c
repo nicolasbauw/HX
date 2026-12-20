@@ -561,5 +561,30 @@ HRESULT STDCALL DllGetClassObject(const GUID *clsid, const GUID *iid, void **out
     if (!geq(clsid, &CLSID_FilterGraph) && !geq(clsid, &CLSID_FilterGraphNoThread)) { *out = NULL; return CLASS_E_CLASSNOTAVAILABLE; }
     return f_qi(&factory, iid, out);
 }
+/* AMGetErrorTextA/W: demos link against them to show DirectShow errors; we give "Error 0xHHHHHHHH" */
+static DWORD am_text(HRESULT hr, char *tmp) {
+    static const char hex[] = "0123456789ABCDEF";
+    const char *p = "Error 0x"; DWORD n = 0, i;
+    while (*p) tmp[n++] = *p++;
+    for (i = 0; i < 8; i++) tmp[n++] = hex[((DWORD)hr >> (28 - 4 * i)) & 15];
+    tmp[n] = 0;
+    return n;
+}
+DWORD STDCALL AMGetErrorTextA(HRESULT hr, char *buf, DWORD len) {
+    char tmp[32]; DWORD n = am_text(hr, tmp);
+    if (!buf || !len) return 0;
+    if (n >= len) n = len - 1;
+    for (DWORD i = 0; i < n; i++) buf[i] = tmp[i];
+    buf[n] = 0;
+    return n;
+}
+DWORD STDCALL AMGetErrorTextW(HRESULT hr, WORD *buf, DWORD len) {
+    char tmp[32]; DWORD n = am_text(hr, tmp);
+    if (!buf || !len) return 0;
+    if (n >= len) n = len - 1;
+    for (DWORD i = 0; i < n; i++) buf[i] = (BYTE)tmp[i];
+    buf[n] = 0;
+    return n;
+}
 HRESULT STDCALL DllCanUnloadNow(void) { return S_FALSE; }
 BOOL STDCALL DllMain(void *h, DWORD reason, void *r) { return 1; }
