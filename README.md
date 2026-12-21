@@ -1039,6 +1039,22 @@ The 21 `mmio*` functions (`mmioOpenA/W`, `Close`, `Read`, `Write`, `Seek`, `GetI
 
 HX keeps no registry of type libraries: `RegisterTypeLib` (ordinal 163) succeeds when given a library and a path, and `LoadRegTypeLib` (162) sets `*pptlib` to NULL and returns `TYPE_E_LIBNOTREGISTERED`. `VerInstallFileA` copies the file as it is, with no version comparison and no LZ expansion, and returns 0, `VIF_CANNOTREADSRC` or `VIF_CANNOTCREATE`. Both were imported by the Visual Basic setup stub of randomruk, which still cannot finish the installation.
 
+### 74. DPMILD32: the stack reserve rises to a larger commit (up to 16 MB)
+
+On Windows NT a PE header whose stack commit is larger than its reserve gets a reserve as large as the commit. Solids of Revolution declares a 64 KB reserve and a 512 MB commit and has functions with 2.6 MB of locals, so the `_chkstk` probe went below the bottom of the stack. The loader now raises the reserve to the commit rounded to 64 KB, at most 16 MB (the whole reserve is memory here), lowers the commit to the reserve, and copies both sizes into the faithful header at `e_lfanew`, which the program and DKRNL32 read (DKRNL32 puts the TIB at stack top minus the header's reserve minus 2000h). It also repairs three UPX programs with a 0x200 reserve whose TIB the stack overwrote: detroit318promo and dkaraoke now run. `CreateThread` with an explicit size larger than the reserve keeps the same latent defect.
+
+### 75. DGDI32: RectVisible and PtVisible test the clipping rectangle
+
+Both returned FALSE always. FastLib's `TFastDIB.Draw` (Delphi demos such as Space Relations) tests `RectVisible` before each blit to the window, which therefore stayed grey. `RectVisible` is now TRUE when the non-empty rectangle meets the clipping rectangle of the DC (same coordinates as `IntersectClipRect`; an all-zero clipping rectangle means no clipping), and `PtVisible` goes through it.
+
+### 76. DKRNL32: EnumResourceNames gives whole string names; SHELL32: ExtractIconA
+
+`EnumResourceNames` ended its loop with `loopz` on the flags of a preceding `and edx, edx` (ZF=0), so every string resource name was cut to one character ("M" for "MAINICON"). `ExtractIconA` was a stub returning 0: index n is now the n-th `RT_GROUP_ICON`, a negative index is an id and -1 counts the icons; the module stays loaded because the icon handle points into its resources. SHELL32.DLL becomes a file of the fork.
+
+### 77. DUSER32: icon sizes of GetSystemMetrics
+
+`SM_CXICON` and `SM_CYICON` are 32 and `SM_CXSMICON` and `SM_CYSMICON` are 16; they were 0, which made the Delphi VCL draw its icons in a bitmap of 0 by 0.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
