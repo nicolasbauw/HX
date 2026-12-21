@@ -214,18 +214,66 @@ IntersectClipRect proc public hdc:ptr DCOBJ, nLeft:dword, nTop:dword, nRight:dwo
         align 4
 IntersectClipRect endp
 
-PtVisible proc public hdc:ptr DCOBJ, X:dword, Y:dword
-		xor eax, eax
-        @strace <"PtVisible(", hdc, ", ", X, ", ", Y, ")=", eax>
-		ret
-        align 4
-PtVisible endp
+;--- RectVisible: TRUE if the rectangle meets the clipping rectangle of the DC (same coordinates
+;--- as IntersectClipRect, which does not apply the origins). An all-zero clipping rectangle is no
+;--- clipping. It returned FALSE always: FastLib's TFastDIB.Draw (Space Relations) tests it before
+;--- each BitBlt to the window, which then stayed grey.
 
 RectVisible proc public hdc:ptr DCOBJ, lprc:ptr RECT
 		xor eax, eax
-        @strace <"RectVisible(", hdc, ", ", lprc, ")=", eax>
+		mov ecx, hdc
+		mov edx, lprc
+		.if (ecx && edx && ([ecx].GDIOBJ.dwType == GDI_TYPE_DC))
+			push ebx
+			mov ebx, [edx].RECT.left
+			.if (SDWORD ptr ebx < SDWORD ptr [edx].RECT.right)
+				mov ebx, [edx].RECT.top
+				.if (SDWORD ptr ebx < SDWORD ptr [edx].RECT.bottom)
+					mov ebx, [ecx].DCOBJ.rcClipping.left
+					or ebx, [ecx].DCOBJ.rcClipping.top
+					or ebx, [ecx].DCOBJ.rcClipping.right
+					or ebx, [ecx].DCOBJ.rcClipping.bottom
+					.if (ZERO?)
+						inc eax
+					.else
+						mov ebx, [edx].RECT.left
+						.if (SDWORD ptr ebx < SDWORD ptr [ecx].DCOBJ.rcClipping.right)
+							mov ebx, [edx].RECT.right
+							.if (SDWORD ptr ebx > SDWORD ptr [ecx].DCOBJ.rcClipping.left)
+								mov ebx, [edx].RECT.top
+								.if (SDWORD ptr ebx < SDWORD ptr [ecx].DCOBJ.rcClipping.bottom)
+									mov ebx, [edx].RECT.bottom
+									.if (SDWORD ptr ebx > SDWORD ptr [ecx].DCOBJ.rcClipping.top)
+										inc eax
+									.endif
+								.endif
+							.endif
+						.endif
+					.endif
+				.endif
+			.endif
+			pop ebx
+		.endif
+		@strace <"RectVisible(", hdc, ", ", lprc, ")=", eax>
 		ret
-        align 4
+		align 4
 RectVisible endp
+
+PtVisible proc public hdc:ptr DCOBJ, X:dword, Y:dword
+		mov eax, X
+		mov edx, Y
+		mov ecx, X
+		inc ecx
+		push Y
+		inc dword ptr [esp]
+		push ecx
+		push edx
+		push eax
+		invoke RectVisible, hdc, esp
+		add esp, sizeof RECT
+		@strace <"PtVisible(", hdc, ", ", X, ", ", Y, ")=", eax>
+		ret
+		align 4
+PtVisible endp
 
 		end

@@ -42,6 +42,10 @@ smetrics label dword
 	dd SM_CYCURSOR
 	dd SM_MOUSEPRESENT
 	dd SM_CMOUSEBUTTONS
+	dd SM_CXICON
+	dd SM_CYICON
+	dd 49			;SM_CXSMICON
+	dd 50			;SM_CYSMICON
 NUMSM equ ($ - smetrics)/4
 slabels label dword    
 	dd _screen
@@ -54,6 +58,10 @@ slabels label dword
 	dd _cursor
 	dd _mousepresent
 	dd _mousebutton
+	dd _icon
+	dd _icon
+	dd _smicon
+	dd _smicon
 		align 4
 _screen:
 _fullscreen:
@@ -71,7 +79,12 @@ _maximized:
 			pop eax
 		retn
 _cursor:
+;--- icon sizes as on Windows: 0 made the VCL (TIcon, Delphi programs) draw in a bitmap of 0x0
+_icon:
 		mov eax, 32
+		retn
+_smicon:
+		mov eax, 16
 		retn
 _mousepresent:
 		movzx eax, g_bMouse
