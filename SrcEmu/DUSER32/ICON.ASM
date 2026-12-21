@@ -38,8 +38,13 @@ CreateIconIndirect endp
 
 CreateIcon proc public hInstance:DWORD, nWidth:DWORD, nHeight:DWORD,
 			cPlanes:DWORD, cBitsPixel:DWORD, lpbANDbits:ptr, lpbXORbits:ptr
-		xor eax,eax
-		@strace	<"CreateIcon(", hInstance, ", ", nWidth, ", ", nHeight, ", ", cPlanes, ", ", cBitsPixel, ", ...)=", eax, " *** unsupp ***">
+;--- icons are never drawn (see below): a handle that is not NULL is enough.
+;--- The VCL (TIcon from a bitmap) raises EOutOfResources on NULL
+		mov eax, lpbANDbits
+		.if (!eax)
+			mov eax, lpbXORbits
+		.endif
+		@strace	<"CreateIcon(", hInstance, ", ", nWidth, ", ", nHeight, ", ", cPlanes, ", ", cBitsPixel, ", ...)=", eax>
 		ret
         align 4
 CreateIcon endp

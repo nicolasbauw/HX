@@ -15,6 +15,13 @@ endif
 
 ?USEDIRECTION equ 1
 
+;--- a BITMAPINFO with room for the largest color table (256 entries): GetDIBits
+;--- copies the color table of a bitmap of 8 bpp or less after the header
+BMIEX struct
+hdr	BITMAPINFOHEADER <>
+clr	dd 256 dup (?)
+BMIEX ends
+
         .CODE
 
 CreateBitmap proc public uses esi edi nWidth:DWORD, nHeight:DWORD,
@@ -147,14 +154,14 @@ CreateBitmapIndirect endp
 
 GetBitmapBits proc public uses esi hBitmap:DWORD, cbBuffer:DWORD, lpvBits:ptr
 
-local	bmih:BITMAPINFOHEADER
+local	bmih:BMIEX
 
-		mov bmih.biSize, sizeof BITMAPINFOHEADER
-        mov bmih.biBitCount, 0	;dont copy color table
+		mov bmih.hdr.biSize, sizeof BITMAPINFOHEADER
+        mov bmih.hdr.biBitCount, 0	;dont copy color table
 		invoke GetDIBits, g_hdc, hBitmap, 0, 0, 0, addr bmih, 0
         .if (eax)
-        	mov eax, bmih.biWidth
-            movzx ecx, bmih.biBitCount
+        	mov eax, bmih.hdr.biWidth
+            movzx ecx, bmih.hdr.biBitCount
             mul ecx
             shr eax, 3		;eax=size of one scan line in bytes
             inc eax
@@ -173,14 +180,14 @@ local	bmih:BITMAPINFOHEADER
                 xor eax, eax
             .endif
 if ?USEDIRECTION
-			mov edx, bmih.biHeight
+			mov edx, bmih.hdr.biHeight
             and edx, 7FFFFFFFh
             .if (eax > edx)
             	mov eax, edx
             .endif
 else
-            .if (eax > bmih.biHeight)
-            	mov eax, bmih.biHeight
+            .if (eax > bmih.hdr.biHeight)
+            	mov eax, bmih.hdr.biHeight
             .endif
 endif
             mov esi, eax
@@ -196,14 +203,16 @@ GetBitmapBits endp
 
 SetBitmapBits proc public uses esi hBitmap:DWORD, cbBuffer:DWORD, lpvBits:ptr
 
-local	bmih:BITMAPINFOHEADER
+local	bmih:BMIEX
 
-		mov bmih.biSize, sizeof BITMAPINFOHEADER
-        mov bmih.biBitCount, 0	;dont copy color table
+		mov bmih.hdr.biSize, sizeof BITMAPINFOHEADER
+        mov bmih.hdr.biBitCount, 0	;dont copy color table
 		invoke GetDIBits, g_hdc, hBitmap, 0, 0, 0, addr bmih, 0
         .if (eax)
-        	mov eax, bmih.biWidth
-            movzx ecx, bmih.biBitCount
+;--- once more, the header now giving the bpp: the color table, that SetDIBits reads
+			invoke GetDIBits, g_hdc, hBitmap, 0, 0, 0, addr bmih, 0
+        	mov eax, bmih.hdr.biWidth
+            movzx ecx, bmih.hdr.biBitCount
             mul ecx
             shr eax, 3		;eax=size of one scan line in bytes
             inc eax
@@ -222,14 +231,14 @@ local	bmih:BITMAPINFOHEADER
                 xor eax, eax
             .endif
 if ?USEDIRECTION
-			mov edx, bmih.biHeight
+			mov edx, bmih.hdr.biHeight
             and edx, 7FFFFFFFh
             .if (eax > edx)
             	mov eax, edx
             .endif
 else
-            .if (eax > bmih.biHeight)
-            	mov eax, bmih.biHeight
+            .if (eax > bmih.hdr.biHeight)
+            	mov eax, bmih.hdr.biHeight
             .endif
 endif            
             mov esi, eax

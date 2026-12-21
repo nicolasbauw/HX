@@ -34,7 +34,18 @@ g_bDispReq	db 0
 
 _DispatchRequest proc public 
 	test cs:g_bDispReq,2		;avoid reentrancy problems
-	jnz exit
+	jz @F
+;--- bit 2: calldispatch2 found no stack at the client's ESP and returned
+;--- to it; accept requests again from the next one (not this one: the
+;--- client may still be in calldispatch2's way back)
+	test cs:g_bDispReq,4
+	jz exit
+	push ds
+	mov ds,cs:g_csalias
+	mov g_bDispReq,1
+	pop ds
+	jmp exit
+@@:
 	push ds
 	mov ds,cs:g_csalias
 	or g_bDispReq,1

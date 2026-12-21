@@ -186,6 +186,13 @@ g_OldDS	dd ?
 endif        
 g_ConCtrl	CONTEXT_CTRL <>
 endofstack	label dword
+if ?DIRECTDISP
+;--- calldispatch2: client SS:ESP while it is checked, and a small stack for that
+g_dwChkEsp	dd ?
+g_dwChkSs	dd ?
+		dd 8 dup (?)
+endofchkstack	label dword
+endif
 
 	.CODE
 
@@ -583,6 +590,26 @@ if ?DIRECTDISP
 ;--- dispatcher is called "directly" for HDPMI
 
 calldispatch2 proc
+;--- the client's ESP may not be a stack at all: code that uses ESP as a
+;--- general register (texture span loops) is not safe to push onto. So
+;--- check that it lies in the thread's stack (TIB < ESP <= stack top), on
+;--- a stack of our own, before anything is pushed. Only MOV and LSS run
+;--- before PUSHFD: the client's flags are kept. If ESP is not a stack,
+;--- return to the client, the next dispatch request is accepted again.
+	mov ss:[g_dwChkEsp], esp
+	mov word ptr ss:[g_dwChkSs], ss
+	mov ss, cs:[g_csalias]
+	mov esp, offset endofchkstack
+	pushfd
+	push eax
+	mov eax, cs:[g_dwChkEsp]
+	cmp eax, fs:[THREAD_INFORMATION_BLOCK.ptibSelf]
+	jbe chk_nostack
+	cmp eax, fs:[THREAD_INFORMATION_BLOCK.pvStackUserTop]
+	ja chk_nostack
+	pop eax
+	popfd
+	lss esp, fword ptr cs:[g_dwChkEsp]
 	@dbgentry 2
 if ?OWNSTACK
 	push ds
@@ -608,6 +635,15 @@ else
 endif
 	push cs:g_ConCtrl.rEip
 	jmp _dispatch
+chk_nostack:
+	push ds
+	mov ds, cs:[g_csalias]
+	or g_bDispReq, 4		;see _DispatchRequest
+	pop ds
+	pop eax
+	popfd
+	lss esp, fword ptr cs:[g_dwChkEsp]
+	jmp cs:[g_ConCtrl.rEip]
 	align 4
 calldispatch2 endp
 

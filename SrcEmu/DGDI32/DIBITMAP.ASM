@@ -86,7 +86,8 @@ local	dwSrcPitch:DWORD
 			.if (!lpvBits)
 				mov edx, [edi].BITMAPINFOHEADER.biSize
 				.if (edx >= sizeof BITMAPINFOHEADER)
-					mov eax, [edi].BITMAPINFOHEADER.biHeight
+;--- the height of the bitmap (the caller's header is not filled yet)
+					mov eax, [esi].BITMAPINFOHEADER.biHeight
 					mov ecx, sizeof BITMAPINFOHEADER
 					rep movsb
 					and eax, eax

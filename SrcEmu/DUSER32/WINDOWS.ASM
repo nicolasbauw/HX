@@ -435,6 +435,11 @@ DestroyWindow proc public uses ebx hWnd:dword
 			invoke DestroyWindow, [ebx].WNDOBJ.hwndChilds
 		.endw
 
+;--- WM_NCDESTROY, last message of a window (after its children are destroyed):
+;--- the VCL forgets the handle there (TWinControl.WMNCDestroy); without it, it
+;--- called DestroyWindow later with the handle of a freed child window
+		invoke	SendMessageA, ebx, 82h, 0, 0	;WM_NCDESTROY
+
 		.if ([ebx].WNDOBJ.pszText)
 			invoke free, [ebx].WNDOBJ.pszText
 		.endif

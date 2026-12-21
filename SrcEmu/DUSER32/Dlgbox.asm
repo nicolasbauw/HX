@@ -90,7 +90,7 @@ _DlgWndProc proc uses ebx hWnd:dword, msg:dword, wParam:dword, lParam:dword
 			push msg
 			push hWnd
 			call [ebx].DLGSTATE.lpProc
-			.if ((msg == WM_DESTROY) || (msg == ?NCDESTROY))	;HX sends no WM_NCDESTROY
+			.if ((msg == WM_DESTROY) || (msg == ?NCDESTROY))	;both: WM_NCDESTROY comes after the children
 				mov [ebx].DLGSTATE.hDlg, 0
 ;--- a dialog whose window is destroyed (DestroyWindow by its procedure
 ;--- instead of EndDialog: MP2) has ended, as on Windows

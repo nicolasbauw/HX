@@ -87,7 +87,19 @@ local	dwSize:DWORD
 CreateCursor endp
 
 DestroyCursor proc public hCursor:HANDLE
-	invoke free, hCursor
+;--- only a cursor of CreateCursor is allocated; LoadCursor returns the
+;--- address of the resource (read-only): freeing it wrote into the image
+;--- (the VCL destroys the cursors it loaded when the program ends)
+	mov eax, 1
+	.if (hCursor)
+		invoke GetProcessHeap
+		invoke HeapValidate, eax, 0, hCursor
+		.if (eax)
+			invoke free, hCursor
+		.else
+			mov eax, 1
+		.endif
+	.endif
 	@strace <"DestroyCursor(", hCursor, ")=", eax>
 	ret
 	align 4
