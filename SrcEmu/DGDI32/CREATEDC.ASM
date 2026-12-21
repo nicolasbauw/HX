@@ -92,14 +92,14 @@ DeleteDC proc public uses ebx hdc:DWORD
 				mov g_hdc, 0
 			.endif
 			mov ebx, eax
-			.if ([ebx].DCOBJ.pStack)
-				mov eax, [ebx].DCOBJ.pStack
-				.while (eax)
-					push [ebx].DCOBJ.pStack
-					invoke _GDIfree, ebx
-					pop ebx
-				.endw
-			.endif
+;--- free the states saved by SaveDC (a chain linked through pStack);
+;--- they share pColMap with the DC, which is freed once below.
+			mov eax, [ebx].DCOBJ.pStack
+			.while (eax)
+				push [eax].DCOBJ.pStack
+				invoke _GDIfree, eax
+				pop eax
+			.endw
 			.if ([ebx].DCOBJ.pColMap)
 				invoke _GDIfree, [ebx].DCOBJ.pColMap
 			.endif

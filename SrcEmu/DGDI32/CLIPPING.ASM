@@ -193,8 +193,9 @@ _IntersectRect proc uses esi edi lprcDest:ptr RECT, lprc1:ptr RECT, lprc2:ptr RE
         @mov eax,1
 exit:   
 		ret
+;--- empty: the caller decides (ECX is not a DC here; setrectempty wrote
+;--- to [coordinate+60h], into the real mode IVT for small coordinates)
 isempty:
-		call setrectempty
 		xor eax, eax
         jmp exit
         align 4
@@ -207,6 +208,9 @@ IntersectClipRect proc public hdc:ptr DCOBJ, nLeft:dword, nTop:dword, nRight:dwo
         .if (ecx && ([ecx].GDIOBJ.dwType == GDI_TYPE_DC))
 			invoke _IntersectRect, addr [ecx].DCOBJ.rcClipping, addr [ecx].DCOBJ.rcClipping, addr nLeft
             mov ecx, hdc
+            .if (!eax)
+            	call setrectempty	;empty intersection: reset (as before)
+            .endif
             invoke getrecttype
         .endif
         @strace <"IntersectClipRect(", hdc, ", ", nLeft, ", ", nTop, ", ", nRight, ", ", nBottom, ")=", eax>

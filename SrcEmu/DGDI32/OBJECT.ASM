@@ -37,7 +37,14 @@ if 1
 @@:
 endif
 	mov [ebx].DCOBJ.dwHeight, eax
+;--- drawing in a memory DC is limited to its bitmap: the clipping rectangle
+;--- (one of the DC the memory DC was made from, or of the previous bitmap)
+;--- becomes the bitmap, which is "no clipping" for GetClipBox
+	mov [ebx].DCOBJ.rcClipping.bottom, eax
 	mov eax, [edi].BITMAPINFOHEADER.biWidth
+	mov [ebx].DCOBJ.rcClipping.right, eax
+	mov [ebx].DCOBJ.rcClipping.left, 0
+	mov [ebx].DCOBJ.rcClipping.top, 0
 	movzx ecx,[edi].BITMAPINFOHEADER.biBitCount
 	mov [ebx].DCOBJ.dwWidth, eax
 	mov [ebx].DCOBJ.dwBpp, ecx

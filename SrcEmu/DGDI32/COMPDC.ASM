@@ -48,6 +48,16 @@ if 1
             mov [ebx].DCOBJ.pColMap, ecx
             mov [ebx].DCOBJ.bColMap, cl
 endif            
+;--- the states saved by SaveDC belong to the source DC: DeleteDC of the
+;--- new DC would free them
+            mov [ebx].DCOBJ.pStack, ecx
+;--- no clipping (the source DC may be a window DC with a clipping rectangle)
+            mov [ebx].DCOBJ.rcClipping.left, ecx
+            mov [ebx].DCOBJ.rcClipping.top, ecx
+            mov eax, [ebx].DCOBJ.dwWidth
+            mov [ebx].DCOBJ.rcClipping.right, eax
+            mov eax, [ebx].DCOBJ.dwHeight
+            mov [ebx].DCOBJ.rcClipping.bottom, eax
             mov eax, g_DefaultBM
             .if (!eax)
 	            invoke CreateCompatibleBitmap, ebx, 0, 0

@@ -47,6 +47,10 @@ local XA12:dword
 
 local dwLineProc:dword
 local rcclip:RECT
+local clipL:dword
+local clipT:dword
+local clipR:dword
+local clipB:dword
 
 		mov		edi,hdc
 if ?CLIPPINGX
@@ -56,6 +60,9 @@ if ?CLIPPINGX
     	mov		rcclip.bottom, edx
 endif
 	    mov ecx, [edi].DCOBJ.dwBpp
+;--- the line procs write whole bytes: nothing for 1 and 4 bpp
+        cmp ecx, 8
+        jb tri_done
         dec ecx
         shr ecx,3      ;1-8 -> 0, 9-16 -> 1, 17-24 -> 2, 25-32 -> 3
         cmp ecx,4
@@ -411,9 +418,45 @@ tri_rb_start:
 tri_draw_lines:
 
 	    mov ebx, hdc
+;--- clip the lines to the clipping rectangle and to the size of the
+;--- surface (a memory DC keeps the rectangle of the DC it was made from)
+		mov     eax, [ebx].DCOBJ.rcClipping.left
+		.if (sdword ptr eax < 0)
+			xor eax, eax
+		.endif
+		mov     clipL, eax
+		mov     eax, [ebx].DCOBJ.rcClipping.top
+		.if (sdword ptr eax < 0)
+			xor eax, eax
+		.endif
+		mov     clipT, eax
+		mov     eax, [ebx].DCOBJ.rcClipping.right
+		.if (sdword ptr eax > sdword ptr [ebx].DCOBJ.dwWidth)
+			mov eax, [ebx].DCOBJ.dwWidth
+		.endif
+		dec     eax
+		mov     clipR, eax		;last column
+		mov     eax, [ebx].DCOBJ.rcClipping.bottom
+		.if (sdword ptr eax > sdword ptr [ebx].DCOBJ.dwHeight)
+			mov eax, [ebx].DCOBJ.dwHeight
+		.endif
+		mov     clipB, eax		;first row below
 nextline:
 		pop     eax
 		pop     ecx
+		mov     edx, v2.y
+		cmp     edx, clipT
+		jl      @F
+		cmp     edx, clipB
+		jge     @F
+		cmp     eax, clipL
+		jge     clipped_l
+		mov     eax, clipL
+clipped_l:
+		cmp     ecx, clipR
+		jle     clipped_r
+		mov     ecx, clipR
+clipped_r:
 		cmp     eax,ecx
 		jg      @F
 	    sub     ecx, eax

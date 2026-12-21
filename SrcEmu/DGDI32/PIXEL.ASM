@@ -75,8 +75,8 @@ endif
 if ?CLIPPING
 		cmp eax, [ebx].DCOBJ.rcClipping.top
         jl exit
-		cmp eax, [ebx].DCOBJ.rcClipping.bottom
-        jg exit
+		cmp eax, [ebx].DCOBJ.rcClipping.bottom	;bottom and right are excluded
+        jge exit
 endif
         mov ecx, [ebx].DCOBJ.dwBpp
         mul [ebx].DCOBJ.lPitch
@@ -89,7 +89,7 @@ if ?CLIPPING
 		cmp eax, [ebx].DCOBJ.rcClipping.left
         jl exit
 		cmp eax, [ebx].DCOBJ.rcClipping.right
-        jg exit
+        jge exit
 endif
         mul ecx
         shr eax, 3

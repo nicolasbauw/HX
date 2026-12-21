@@ -70,6 +70,8 @@ RestoreDC proc public uses esi hdc:DWORD, nSavedDC:DWORD
             	mov ecx, [ecx].DCOBJ.pStack
                 dec eax
             .until (sdword ptr eax < 0)
+        .else
+        	jmp exit						;nSavedDC 0 is invalid (eax = 0)
         .endif
         mov eax, hdc
         mov edx, [eax].DCOBJ.pStack			;free all states which are 
