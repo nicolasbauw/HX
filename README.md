@@ -1055,6 +1055,15 @@ Both returned FALSE always. FastLib's `TFastDIB.Draw` (Delphi demos such as Spac
 
 `SM_CXICON` and `SM_CYICON` are 32 and `SM_CXSMICON` and `SM_CYSMICON` are 16; they were 0, which made the Delphi VCL draw its icons in a bitmap of 0 by 0.
 
+### 78. DGDI32: memory corruption in the drawing paths of the Delphi VCL
+
+Four defects wrote outside the objects they were drawing into, which made the Delphi demos (Kolor's china and Herbst 77) fail with an access violation at a varying address:
+
+- `CreateCompatibleDC` copied the `SaveDC` stack of the source DC, so the `DeleteDC` of the temporary DC freed the states saved by the window DC; the loop of `DeleteDC` also followed the return value of `HeapFree` instead of the chain. Now the new DC has no saved states, and `DeleteDC` frees only the chain; `RestoreDC(hdc, 0)` fails.
+- The fill of `Polygon` was not clipped at all: each line is now cut to the clipping rectangle and to the size of the surface, and nothing is drawn in 1 and 4 bits per pixel.
+- A memory DC kept the clipping rectangle of the DC it was made from (the screen): the rectangle is reset to the size of the bitmap when it is selected; `SetPixel` no longer includes the right and bottom edges.
+- `IntersectRect` with an empty result called `setrectempty` with a coordinate instead of a DC, and wrote zeros into the real mode interrupt vectors 1Ch to 1Fh (a jump to 0000:0000 at the next clock tick). The caller, `IntersectClipRect`, now empties the rectangle.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
