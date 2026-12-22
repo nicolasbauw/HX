@@ -714,13 +714,21 @@ if ?NOGUIAPPS
 @@:
 
 ;--- Windows rounds the reserved stack up to its allocation granularity (64 kB):
-;--- some packed programs (UPX 0.84) declare a stack of 512 bytes only.
+;--- some packed programs (UPX 0.84) declare a stack of 512 bytes only, and
+;--- a reserve that is not a multiple of a page (p @ asm99: 1000000 bytes)
+;--- made DKRNL32 put the TIB (stack top - reserve - 2000h) across the page
+;--- left uncommitted below the stack.
 
-	mov eax,10000h
-	cmp eax,[edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve
-	jbe @F
-	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, eax
+	mov eax,[edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve
+	add eax,0FFFFh
+	jnc @F
+	mov eax,0FFFF0000h
 @@:
+	and eax,0FFFF0000h
+	jnz @F
+	mov eax,10000h
+@@:
+	mov [edx].IMAGE_NT_HEADERS.OptionalHeader.SizeOfStackReserve, eax
 
 ;--- Windows NT raises the reserve to the commit when the commit is larger
 ;--- (Solids of Revolution: reserve 64 kB, commit 512 MB, 2.6 MB of locals).

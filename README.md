@@ -1064,6 +1064,10 @@ Four defects wrote outside the objects they were drawing into, which made the De
 - A memory DC kept the clipping rectangle of the DC it was made from (the screen): the rectangle is reset to the size of the bitmap when it is selected; `SetPixel` no longer includes the right and bottom edges.
 - `IntersectRect` with an empty result called `setrectempty` with a coordinate instead of a DC, and wrote zeros into the real mode interrupt vectors 1Ch to 1Fh (a jump to 0000:0000 at the next clock tick). The caller, `IntersectClipRect`, now empties the rectangle.
 
+### 79. DPMILD32: the stack reserve is rounded up to 64 KB
+
+p (sind & amb, Assembly 1999) stopped with a page fault (exception 0E) at its start, in DKRNL32's initialisation. Its header reserves 1,000,000 bytes of stack (F4240h), not a multiple of a page. DPMILD32 allocates the stack as reserve + 10000h, which DPMI rounds to pages, and leaves the page at offset F000h of that block uncommitted (guard page); DKRNL32 takes the stack top rounded up to a page and puts the TIB at top − reserve − 2000h, so the TIB began DC0h bytes below the guard page and the clearing of the TIB ran into it. Windows rounds the reserve up to its allocation granularity: the loader now does the same (64 KB minimum as before), and the rounded size goes to the faithful header that DKRNL32 reads. The demo then starts (its next stop, an error from its Direct3D code under wine9x, is not HX).
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
