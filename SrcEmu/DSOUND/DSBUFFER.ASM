@@ -522,12 +522,15 @@ GetStatus proc uses ebx pThis:ptr DSBUFFER, lpdwStatus:LPDWORD
 		mov ecx, lpdwStatus
 		mov edx, [ebx].DSBUFFER.wh.dwFlags
 		xor eax, eax
-		.if (edx & WHDR_DONE)
+;--- Stop only pauses waveOut (the header stays queued): a stopped buffer is not playing
+;--- (BASS_ChannelIsActive asks GetStatus whether a music that reached its end is over)
+		.if (g_hwoFlags & HWOF_PAUSED)
+		.elseif (edx & WHDR_DONE)
 		.elseif (edx & WHDR_INQUEUE)
 			or eax, DSBSTATUS_PLAYING
-		.endif
-		.if (edx & WHDR_BEGINLOOP)
-			or eax, DSBSTATUS_LOOPING
+			.if (edx & WHDR_BEGINLOOP)
+				or eax, DSBSTATUS_LOOPING
+			.endif
 		.endif
 		mov [ecx], eax
 done:
