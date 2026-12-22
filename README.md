@@ -1074,6 +1074,10 @@ p (sind & amb, Assembly 1999) stopped with a page fault (exception 0E) at its st
 - DUSER32: `DestroyWindow` sends WM_NCDESTROY, so the VCL no longer calls `DestroyWindow` again on a freed child; `DestroyCursor` frees a cursor only when `HeapValidate` knows the block (the cursors of `LoadCursor` live in the read-only resources of the exe); `CreateIcon` returns a non-null handle (the icons are never drawn).
 - DGDI32: `GetBitmapBits` and `SetBitmapBits` use a buffer for the header and the colour table (the 1 bpp colour table overwrote the saved EBP and the return address); `GetDIBits` with a null bits pointer takes its return value from the header of the bitmap.
 
+### 81. DKRNL32: ReadFile and WriteFile on a buffer with an inaccessible page (Plastorama 2000)
+
+Plastorama 2000 (Plastic, Dreamhack 1999, Delphi) caches a mesh in `Sphere.Mzp` and reads its last section (8700h bytes) into the address of a 12-byte dynamic array of pointers instead of the array it points to. Delphi's memory manager had just decommitted the 16 KB page that follows that block (end of its current allocation area), so the buffer of `ReadFile` crossed an uncommitted page. DOS function 3Fh copies the data in the DPMI host; the page fault there (at 226E:2A2) cannot reach the caller's exception handlers and DKRNL32 ended the process ("fatal exit"). Windows fails the call with ERROR_NOACCESS instead, and the demo goes on. `ReadFile` (files) and `WriteFile` (files and pipes in raw mode), before calling DOS, now probe every page of the buffer under an exception frame (`_IsBadBuffer`, for write with `lock or byte ptr [x],0`, for read with `cmp`) and return FALSE with ERROR_NOACCESS (998) without transferring anything when a page faults. The demo then runs to its sphere scenes.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
