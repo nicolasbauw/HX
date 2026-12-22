@@ -22,6 +22,8 @@ endif
 
 SetLastError proto stdcall :dword
 
+_IsBadBuffer proto stdcall :dword, :dword, :dword
+
 WriteFile proc public uses ebx esi edi handle:dword, pBuffer:dword,
 		numBytes:dword, lpWritten:ptr dword, lpOverlapped:ptr OVERLAPPED
 
@@ -100,6 +102,15 @@ rawmode:
 		invoke SetFilePointerEx, ebx, qword ptr [esi].OVERLAPPED.Offset_, NULL, FILE_BEGIN
 		pop edx
 		pop ecx
+	.endif
+	push ecx
+	push edx
+	invoke _IsBadBuffer, edx, ecx, 0
+	pop edx
+	pop ecx
+	.if (eax)
+		mov ax, ERROR_NOACCESS
+		jmp error
 	.endif
 	mov ah,40h
 if ?DPMI16

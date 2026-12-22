@@ -31,6 +31,7 @@ simint21 proto
 endif
 
 SetLastError proto stdcall :dword
+_IsBadBuffer proto stdcall :dword, :dword, :dword
 
 ReadFile proc public uses ebx esi edi handle:dword, pBuffer:dword,
 		numBytes:dword, lpRead:ptr dword, lpOverlapped:ptr OVERLAPPED
@@ -91,6 +92,13 @@ isfile:
 			push ecx
 			invoke SetFilePointerEx, ebx, qword ptr [esi].OVERLAPPED.Offset_, NULL, FILE_BEGIN
 			pop ecx
+		.endif
+		push ecx
+		invoke _IsBadBuffer, edi, ecx, 1
+		pop ecx
+		.if (eax)
+			mov ax, ERROR_NOACCESS
+			jmp error
 		.endif
 		mov edx,edi
 		mov ah,3fh
