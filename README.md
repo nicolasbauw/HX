@@ -1068,6 +1068,12 @@ Four defects wrote outside the objects they were drawing into, which made the De
 
 p (sind & amb, Assembly 1999) stopped with a page fault (exception 0E) at its start, in DKRNL32's initialisation. Its header reserves 1,000,000 bytes of stack (F4240h), not a multiple of a page. DPMILD32 allocates the stack as reserve + 10000h, which DPMI rounds to pages, and leaves the page at offset F000h of that block uncommitted (guard page); DKRNL32 takes the stack top rounded up to a page and puts the TIB at top − reserve − 2000h, so the TIB began DC0h bytes below the guard page and the clearing of the TIB ran into it. Windows rounds the reserve up to its allocation granularity: the loader now does the same (64 KB minimum as before), and the rounded size goes to the faithful header that DKRNL32 reads. The demo then starts (its next stop, an error from its Direct3D code under wine9x, is not HX).
 
+### 80. DKRNL32, DUSER32, DGDI32: Delphi VCL demos (Kolor's china and Herbst 77, Plastorama 2000)
+
+- DKRNL32: the thread switch no longer runs when the client's ESP is not a stack. A plugin that uses ESP as a general register (a z-buffer fill loop) made the dispatcher push onto ESP = 0 or 1Bh and fault at FFFFFFFC. The check (TIB < ESP <= top of the stack) runs on a small stack of DKRNL32's own, before anything is pushed, and the client's flags are kept; the request is accepted again at the next slice.
+- DUSER32: `DestroyWindow` sends WM_NCDESTROY, so the VCL no longer calls `DestroyWindow` again on a freed child; `DestroyCursor` frees a cursor only when `HeapValidate` knows the block (the cursors of `LoadCursor` live in the read-only resources of the exe); `CreateIcon` returns a non-null handle (the icons are never drawn).
+- DGDI32: `GetBitmapBits` and `SetBitmapBits` use a buffer for the header and the colour table (the 1 bpp colour table overwrote the saved EBP and the return address); `GetDIBits` with a null bits pointer takes its return value from the header of the bitmap.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
