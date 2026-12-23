@@ -7,7 +7,7 @@ program that runs DOS programs, and Windows programs through HX, on Linux.
 
 Upstream is based on v2.24 (`198ec32`). Nothing else than what is listed under
 [What this fork changes](#what-this-fork-changes) differs from it. Seven binaries
-differ from the official HX package (`DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `QUARTZ.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL`, `MSACM32.DLL`, `COMDLG32.DLL`) and two are added (`MSVFW32.DLL`, `SHLWAPI.DLL`).
+differ from the official HX package (`DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `QUARTZ.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL`, `MSACM32.DLL`, `COMDLG32.DLL`, `DSOUND.DLL`; `HDPMI32.EXE` and `HDPMI32i.EXE` are patched by Bare86, item 85) and two are added (`MSVFW32.DLL`, `SHLWAPI.DLL`).
 
 ## What HX is
 
@@ -1092,6 +1092,17 @@ Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "
 **Change.** `SrcEmu/SHLWAPI/*`, `SrcEmu/DKRNL32/ISBADPTR.ASM`, `PRIVPROF.ASM`, `DKRNL32.DEF/RSP/TXT`, `SrcEmu/MSACM32/DUMMIES.ASM`, `SrcEmu/COMDLG32/DUMMIES.ASM` and the export lists.
 
 **Effect.** Volume (Assembly 2000), Real (Bizarre 2000), This Is (Takeover), Sinkronized and kx54f run their scenes.
+
+### 85. Six failures of CD 61 demos: HDPMI, SetTimer, DSOUND 3D, SetActiveWindow, PlgBlt, DPMILD32
+
+- **HDPMI (who_need).** The ring 3 handlers of interrupts and exceptions received the flags of the interrupted program with NT set; their `IRETD` was then a task return (exception 0Ah). `and ah, not (1+2)` becomes `and ah, not (1+2+_NT)` in four places of `Src/HDPMI/HDPMI.ASM`. HDPMI does not build on Linux; Bare86 applies the same change to the official `HDPMI32.EXE` and `HDPMI32i.EXE` (`80 E4 FC` → `80 E4 BC`, four places each) when it installs HX, as it does for `DGDI32.DLL`.
+- **SetTimer / SetWaitableTimer (bootti_b).** `SetTimer(hwnd, 1, 0, NULL)` gave a due time of 0, an absolute date in the past, and a divide overflow. The minimum is 10 ms, as in Windows; a due time in the past is due now.
+- **DSOUND (bootti_b).** `DSBCAPS_CTRL3D` is accepted; `IDirectSound3DListener` and `IDirectSound3DBuffer` exist as stubs (no positioning); as in Windows, a `CTRL3D` secondary buffer must be mono (a stereo format is refused, so a program that tries 3D first goes without it: Orion's Purple would otherwise crash).
+- **DUSER32 (land300k, konputer).** `SetActiveWindow` sets the active window before it sends `WM_ACTIVATEAPP` (a `ShowWindow` in the handler recursed until the stack was exhausted). `DestroyWindow` no longer reads a missing window list, and the walk to the top-level window stops at a child without parent.
+- **DGDI32 (fg_2000).** `PlgBlt` (`StretchBlt` for a parallelogram aligned on the axes, a pixel loop otherwise).
+- **DPMILD32 (chillzon).** A DLL found in the current directory became `C:\` when that directory is the root (the length of the current directory counted its final 0).
+
+**Effect.** who_need, land300k and chillzon run; bootti_b runs with its music (its image freezes after about 30 s); konputer and fg_2000 no longer fail at start (they stay silent: BASS).
 
 ## Licence
 

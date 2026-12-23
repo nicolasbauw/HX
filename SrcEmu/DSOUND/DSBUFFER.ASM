@@ -218,6 +218,13 @@ endif
 		.endif
 		.if (edx)
 			invoke RtlMoveMemory, addr [ebx].DSBUFFER.wfx, edx, sizeof WAVEFORMATEX
+			.if ([ebx].DSBUFFER.dwDSFlags & DSBCAPS_CTRL3D)
+;--- as in Windows: a 3D buffer is mono; a stereo format is refused (the program then goes without 3D)
+				.if ([ebx].DSBUFFER.wfx.nChannels != 1)
+					@strace <"error: CTRL3D buffer with more than one channel">
+					jmp error4
+				.endif
+			.endif
 		.endif
 		.if ([ebx].DSBUFFER.dwDSFlags & DSBCAPS_PRIMARYBUFFER)
 			@strace <"Create@DSBuffer: creating a PRIMARY sound buffer">
