@@ -158,6 +158,92 @@ GetDIBits endp
 ;--- the hdc parameter is only used if fuColorUse is DIB_PAL_COLORS,
 ;--- it might be NULL otherwise
 
+;--- expand the bits of an RLE8 DIB (BI_RLE8, 8 bpp, bottom-up) into plain 8-bit lines
+;--- (pitch rounded up to a dword); returns the buffer (to free with _GDIfree) or 0.
+;--- LoadBitmap/LoadImage give such resources to CreateDIBitmap (fg_2000 has nothing else:
+;--- its setup screen and all its animation frames are RLE8), and BitBlt knows no RLE.
+
+_DecodeRLE8 proc uses ebx esi edi pbmi:ptr BITMAPINFOHEADER, pBits:ptr BYTE
+
+local	dwPitch:DWORD
+local	dwWidth:DWORD
+local	dwHeight:DWORD
+local	pBuf:DWORD
+local	pEnd:DWORD
+
+		mov ebx, pbmi
+		mov eax, [ebx].BITMAPINFOHEADER.biWidth
+		mov dwWidth, eax
+		add eax, 3
+		and al, 0FCh
+		mov dwPitch, eax
+		mov ecx, [ebx].BITMAPINFOHEADER.biHeight
+		and ecx, ecx
+		jns @F
+		neg ecx
+@@:
+		mov dwHeight, ecx
+		mul ecx
+		mov pEnd, eax
+		invoke _GDImalloc2, eax
+		mov pBuf, eax
+		and eax, eax
+		jz done
+		add pEnd, eax
+		mov esi, pBits
+		xor ebx, ebx			;x
+		mov edi, eax			;start of the current line
+nextcode:
+		cmp edi, pEnd
+		jae done				;below the last line
+		lodsw					;al=count, ah=value or escape
+		movzx ecx, al
+		.if (ecx)				;encoded run: ecx times the byte ah
+			.while (ecx)
+				.if (ebx < dwWidth)
+					mov [edi+ebx], ah
+				.endif
+				inc ebx
+				dec ecx
+			.endw
+			jmp nextcode
+		.endif
+		movzx ecx, ah
+		.if (ecx == 0)			;end of line
+			xor ebx, ebx
+			add edi, dwPitch
+		.elseif (ecx == 1)		;end of bitmap
+			jmp done
+		.elseif (ecx == 2)		;delta: right, then up (next lines)
+			lodsw
+			movzx edx, al
+			add ebx, edx
+			movzx eax, ah
+			mul dwPitch
+			add edi, eax
+		.else					;absolute mode: ecx literal bytes, padded to a word
+			push ecx
+			.while (ecx)
+				lodsb
+				.if (ebx < dwWidth)
+					mov [edi+ebx], al
+				.endif
+				inc ebx
+				dec ecx
+			.endw
+			pop ecx
+			and ecx, 1
+			add esi, ecx
+		.endif
+		jmp nextcode
+done:
+		mov eax, pBuf
+		@strace <"_DecodeRLE8(", pbmi, ", ", pBits, ")=", eax>
+		ret
+		align 4
+
+_DecodeRLE8 endp
+
 SetDIBits proc public uses ebx esi edi hdc:DWORD, hBitmap:DWORD, uStartScan:DWORD,
 		cScanLines:DWORD, lpvBits:ptr, lpbmi:ptr BITMAPINFO, uUsage:DWORD
 
@@ -166,8 +252,10 @@ local	dwLines:DWORD
 local	dwDstY:DWORD
 local	dcDst:DCOBJ
 local	dcSrc:DCOBJ
+local	pRLE:DWORD
 
 		xor eax, eax
+		mov pRLE, eax
 		mov edx, hBitmap
 		.if ([edx].GDIOBJ.dwType == GDI_TYPE_BITMAP)
 			mov esi, [edx].BITMAPOBJ.pBitmap
@@ -176,6 +264,13 @@ local	dcSrc:DCOBJ
 			mov dcSrc.dwFlags, DCF_BOTTOM_UP
 			mov edi, lpvBits
 			mov ebx, lpbmi
+			.if (([ebx].BITMAPINFOHEADER.biCompression == BI_RLE8) && ([ebx].BITMAPINFOHEADER.biBitCount == 8))
+				invoke _DecodeRLE8, ebx, edi
+				.if (eax)
+					mov pRLE, eax
+					mov edi, eax
+				.endif
+			.endif
 			mov dcSrc.pBMBits, edi
 			mov ecx,[esi].BITMAPINFOHEADER.biHeight
 			and ecx,ecx
@@ -253,6 +348,9 @@ local	dcSrc:DCOBJ
 			mov dwDstY, edx
 			invoke BitBlt, addr dcDst, 0, dwDstY, [esi].BITMAPINFOHEADER.biWidth, dwLines, addr dcSrc, 0, 0, SRCCOPY
 noscan:
+			.if (pRLE)
+				invoke _GDIfree, pRLE
+			.endif
 			mov eax, cScanLines
 ifdef _DEBUG
 			mov edx, hBitmap
