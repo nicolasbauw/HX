@@ -22,8 +22,9 @@ endif
 
 ;--- the following caps will cause CreateSoundBuffer to fail
 
-;?FAILREQ	equ DSBCAPS_LOCHARDWARE
-?FAILREQ	equ DSBCAPS_CTRL3D or DSBCAPS_LOCHARDWARE
+;?FAILREQ	equ DSBCAPS_CTRL3D or DSBCAPS_LOCHARDWARE
+;--- CTRL3D is accepted: IDirectSound3DListener/3DBuffer are stubs (no positioning, plain mixing)
+?FAILREQ	equ DSBCAPS_LOCHARDWARE
 ?DSNOTIFY	equ 1	;support DirectSoundNotify interface (not working yet)
 
 DSBUFFER   struct
@@ -67,6 +68,20 @@ IID_IDirectSoundBuffer	GUID <279AFA85h ,  4981h , 11CEh , <0A5h , 21h , 00h , 20
 if ?DSNOTIFY
 IID_IDirectSoundNotify	GUID <0b0210783h , 89cdh , 11d0h , <0afh ,  8h ,  0h ,0a0h , 0c9h , 25h , 0cdh , 16h>>
 endif
+IID_IDirectSound3DListener	GUID <279AFA84h ,  4981h , 11CEh , <0A5h , 21h , 00h , 20h , 0AFh , 0Bh , 0E5h , 60h>>
+IID_IDirectSound3DBuffer	GUID <279AFA86h ,  4981h , 11CEh , <0A5h , 21h , 00h , 20h , 0AFh , 0Bh , 0E5h , 60h>>
+
+;--- 3D interfaces: static objects without state, all methods succeed, getters return zeros
+;--- (dwSize kept); sound is mixed as without 3D.
+ds3dlvf	dd S3D_QueryInterface, S3D_AddRef, S3D_Release
+		dd S3D_GetAll, S3D_Get1, S3D_Get1, S3D_Get2V, S3D_GetV, S3D_Get1, S3D_GetV
+		dd S3D_Ret12, S3D_Ret12, S3D_Ret12, S3D_Ret32, S3D_Ret20, S3D_Ret12, S3D_Ret20
+		dd S3D_Ret4
+ds3dbvf	dd S3D_QueryInterface, S3D_AddRef, S3D_Release
+		dd S3D_GetAll, S3D_Get2, S3D_GetV, S3D_Get1, S3D_Get1, S3D_Get1, S3D_Get1, S3D_GetV, S3D_GetV
+		dd S3D_Ret12, S3D_Ret16, S3D_Ret20, S3D_Ret12, S3D_Ret12, S3D_Ret12, S3D_Ret12, S3D_Ret20, S3D_Ret20
+ds3dlobj dd offset ds3dlvf
+ds3dbobj dd offset ds3dbvf
 
 dsbvf   label DSBUFFERVFT
 		dd QueryInterface, AddRef, Release
@@ -290,6 +305,90 @@ if ?DSNOTIFY
 		@MakeStub QueryInterface, 2, DSBUFFER.vft2, 1
 endif
 
+S3D_QueryInterface:
+		mov ecx, [esp+12]
+		mov dword ptr [ecx], 0
+		mov eax, E_NOINTERFACE
+		ret 12
+S3D_AddRef:
+S3D_Release:
+		mov eax, 1
+		ret 4
+S3D_GetAll:
+		mov ecx, [esp+8]
+		.if (ecx)
+			push edi
+			mov edx, [ecx]
+			.if (edx > 4 && edx <= 64)
+				lea edi, [ecx+4]
+				lea ecx, [edx-4]
+				xor eax, eax
+				rep stosb
+			.endif
+			pop edi
+		.endif
+		xor eax, eax
+		ret 8
+S3D_Get1:
+		mov ecx, [esp+8]
+		.if (ecx)
+			mov dword ptr [ecx], 0
+		.endif
+		xor eax, eax
+		ret 8
+S3D_GetV:
+		mov ecx, [esp+8]
+		.if (ecx)
+			xor eax, eax
+			mov [ecx+0], eax
+			mov [ecx+4], eax
+			mov [ecx+8], eax
+		.endif
+		xor eax, eax
+		ret 8
+S3D_Get2:
+		xor eax, eax
+		mov ecx, [esp+8]
+		.if (ecx)
+			mov [ecx], eax
+		.endif
+		mov ecx, [esp+12]
+		.if (ecx)
+			mov [ecx], eax
+		.endif
+		ret 12
+S3D_Get2V:
+		xor eax, eax
+		mov ecx, [esp+8]
+		.if (ecx)
+			mov [ecx+0], eax
+			mov [ecx+4], eax
+			mov [ecx+8], eax
+		.endif
+		mov ecx, [esp+12]
+		.if (ecx)
+			mov [ecx+0], eax
+			mov [ecx+4], eax
+			mov [ecx+8], eax
+		.endif
+		ret 12
+S3D_Ret4:
+		xor eax, eax
+		ret 4
+S3D_Ret12:
+		xor eax, eax
+		ret 12
+S3D_Ret16:
+		xor eax, eax
+		ret 16
+S3D_Ret20:
+		xor eax, eax
+		ret 20
+S3D_Ret32:
+		xor eax, eax
+		ret 32
+		align 4
+
 QueryInterface proc uses esi edi pThis:ptr DSBUFFER, pIID:dword, pObj:dword
 
 		mov edx, pThis
@@ -298,6 +397,25 @@ QueryInterface proc uses esi edi pThis:ptr DSBUFFER, pIID:dword, pObj:dword
 		mov ecx,4
 		repz cmpsd
 		jz found
+;--- 3D interfaces, for buffers created with DSBCAPS_CTRL3D
+		test [edx].DSBUFFER.dwDSFlags, DSBCAPS_CTRL3D
+		jz no3d
+		mov eax, offset ds3dlobj
+		mov edi,offset IID_IDirectSound3DListener
+		test [edx].DSBUFFER.dwDSFlags, DSBCAPS_PRIMARYBUFFER
+		jnz @F
+		mov eax, offset ds3dbobj
+		mov edi,offset IID_IDirectSound3DBuffer
+@@:
+		mov esi,pIID
+		mov ecx,4
+		repz cmpsd
+		jnz no3d
+		mov ecx, pObj
+		mov [ecx], eax
+		mov eax, DS_OK
+		jmp exit
+no3d:
 if ?DSNOTIFY
 		test [edx].DSBUFFER.dwDSFlags, DSBCAPS_CTRLPOSITIONNOTIFY
 		jz @F
