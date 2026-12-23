@@ -3254,9 +3254,14 @@ getcurrentdir proc
 	and al,al
 	jnz @B
 	and ah,ah
-	jz @F
-	mov word ptr [si-1],"\"
+	jnz @F
+;--- root directory: "C:\" without its terminating 0 (a DLL found in the current
+;--- directory became "C:\" + 0 + name, i.e. "C:\": chillzon, midas11.dll)
+	dec si
+	jmp gcd_1
 @@:
+	mov word ptr [si-1],"\"
+gcd_1:
 	mov ax,si
 	pop si
 	sub ax,si
