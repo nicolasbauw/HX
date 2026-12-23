@@ -950,9 +950,10 @@ SendWPCMsg endp
 SetWindowPos proc public uses ebx hWnd:dword, hwndAfter:dword, x:dword, y:dword, dx_:dword, dy_:dword, flags:dword
 
 		@strace <"SetWindowPos(", hWnd, ", ", hwndAfter, ", ", x, ", ", y, ", ", dx_, ", ", dy_, ", ", flags, ") enter">
-		mov eax, hWnd
+		invoke IsWindow, hWnd
 		and eax, eax
 		jz exit
+		mov eax, hWnd
 		mov ebx, eax
 		mov ecx, flags
 		test ecx, SWP_NOMOVE
@@ -1023,9 +1024,11 @@ ifdef _DEBUG
 		lea edx, [esp+4*4]
 endif
 		@strace <"ShowWindow(", hWnd, ", ", nCmdShow, ") enter [esp=", edx, "]">
-		mov eax, hWnd
+;--- an invalid handle fails, as in Windows (confine-act: SetWindowPos of 38h)
+		invoke IsWindow, hWnd
 		and eax, eax
 		jz exit
+		mov eax, hWnd
 		mov ebx, eax
 		push [ebx].WNDOBJ.dwStyle
 		mov edx, nCmdShow
