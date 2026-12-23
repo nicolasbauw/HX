@@ -62,6 +62,11 @@ timerfound:
         .endif
         .if ([ebx].UTIMER.hTimer)
             mov eax, uElapse
+;--- like Windows: at least USER_TIMER_MINIMUM (10 ms); 0 gave a due time of 0,
+;--- an absolute date in the past, and a divide overflow in SetWaitableTimer
+            .if (eax < 10)
+                mov eax, 10
+            .endif
  		   	mov ecx, 1000*10
 			mul ecx
 			not eax

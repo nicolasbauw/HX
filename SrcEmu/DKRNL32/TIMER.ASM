@@ -450,6 +450,10 @@ local	filetime:FILETIME
 	mov edx, [edx].FILETIME.dwHighDateTime
 	sub eax, filetime.dwLowDateTime
 	sbb edx, filetime.dwHighDateTime
+;--- absolute time in the past: due now (the division overflowed)
+	jnc ct_1
+	xor eax, eax
+	xor edx, edx
 ct_1:
 if ?MICROSECS
 	mov ecx, 10
