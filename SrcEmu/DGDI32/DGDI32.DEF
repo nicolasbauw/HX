@@ -147,6 +147,7 @@ EXPORTS
  LineTo
  LPtoDP
  MaskBlt
+ PlgBlt
  ModifyWorldTransform
  MoveToEx
  OffsetClipRgn
