@@ -389,7 +389,11 @@ DestroyWindow proc public uses ebx hWnd:dword
 		.endw
 		.if (ebx == g_hwndActive)
 			mov ecx, g_pWindows
-			mov edx, [ecx]
+;--- no window list (the active window was a dialog control): no window to activate
+			xor edx, edx
+			.if (ecx)
+				mov edx, [ecx]
+			.endif
 			invoke SetActiveWindow, edx	;edx may be NULL
 		.endif
 		.if (ebx == g_hwndFocus)
@@ -1311,8 +1315,13 @@ endif
 @@:
 		cmp ebx, g_hwndActive
 		jz exit2
-		.if (g_hwndActive)
-			mov ecx, g_hwndActive
+;--- the new active window is set before the messages: a SetActiveWindow (ShowWindow,
+;--- SetWindowPos) from a WM_ACTIVATEAPP handler is then a no-op (land300k recursed
+;--- until a stack overflow)
+		mov ecx, ebx
+		xchg ecx, g_hwndActive
+		push ecx
+		.if (ecx)
 ;--- the visibility that counts is the one of its top-level window (a dialog control may have
 ;--- been made the active window)
 			mov edx, ecx
@@ -1335,15 +1344,15 @@ endif
 ;			invoke SendMessage, g_hwndActive, WM_ACTIVATEAPP, 1, 0
 			invoke SendMessage, ebx, WM_ACTIVATEAPP, 1, 0
 		.endif
-		mov ecx, ebx
-		xchg ecx, g_hwndActive
-		push ecx
 
 		.if (ebx)
 			@serialize_enter
 if 1
 			.while ([ebx].WNDOBJ.dwStyle & WS_CHILD)
-				mov ebx,[ebx].WNDOBJ.hwndParent
+;--- a child without parent (a dialog control while the dialog is built) ends the walk
+				mov eax,[ebx].WNDOBJ.hwndParent
+				.break .if (!eax)
+				mov ebx, eax
 			.endw
 endif
 			mov ecx, g_pWindows
