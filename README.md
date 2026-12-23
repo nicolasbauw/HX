@@ -7,8 +7,7 @@ program that runs DOS programs, and Windows programs through HX, on Linux.
 
 Upstream is based on v2.24 (`198ec32`). Nothing else than what is listed under
 [What this fork changes](#what-this-fork-changes) differs from it. Seven binaries
-differ from the official HX package (`DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `QUARTZ.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL`)
-and one is added (`MSVFW32.DLL`).
+differ from the official HX package (`DPMILD32.EXE`, `DGDI32.DLL`, `DUSER32.DLL`, `VESA32.DLL`, `WINMM.DLL`, `OLE32.DLL`, `QUARTZ.DLL`, `COMCTL32.DLL`, `VERSION.DLL`, `DDDRAW.DLL`, `DKRNL32.DLL`, `MSACM32.DLL`, `COMDLG32.DLL`) and two are added (`MSVFW32.DLL`, `SHLWAPI.DLL`).
 
 ## What HX is
 
@@ -1081,6 +1080,18 @@ Plastorama 2000 (Plastic, Dreamhack 1999, Delphi) caches a mesh in `Sphere.Mzp` 
 ### 83. DSOUND: a stopped secondary buffer is no longer reported as playing (Solids of Revolution)
 
 Solids of Revolution (AMC, Dreamhack 1999, BASS 1.x) went black and silent at about 72 s, at the end of its first music, and stayed so. After the fade-out of the first part it waits in `while (BASS_ChannelIsActive(music))` before `BASS_Free` and the second part (2.xm); with a DirectSound device, `BASS_ChannelIsActive` returns the `DSBSTATUS_PLAYING` bit of `IDirectSoundBuffer::GetStatus` on the music's buffer, and BASS calls `Stop` when the music has played out. HX's `Stop` on a secondary buffer only pauses waveOut and leaves the header queued, so `GetStatus` still said playing (and looping): the call returned 1 more than 30,000 times while the music was over (Bare86 hardware breakpoint after the call), at low CPU. `GetStatus` now reports neither playing nor looping while waveOut is paused by `Stop` (`Play` resumes it). The demo then plays its second part and its end scroller, which loops until a key is pressed. A/B over 40 s on the 20 Win32 demos of Bare86's non-regression list: no difference (one sound-repeat flag on entry038 not reproduced on a second pass).
+
+### 84. SHLWAPI, DKRNL32, MSACM32, COMDLG32: imports missing for CD 61 demos
+
+Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "import not found". The causes, all at load time:
+
+- `SHLWAPI.DLL`: the official package only ships a 2 KB dummy with four exports. `SrcEmu/SHLWAPI` is a new source for it: `PathIsDirectoryA`, `PathAddExtensionA`, `PathRemoveExtensionA`, `PathFindFileNameA/W`, `PathCombineA`, `PathAppendW`; `UrlIsW` stays a stub that answers FALSE.
+- `DKRNL32.DLL`: `IsBadHugeReadPtr` and `IsBadHugeWritePtr` (forward to `IsBadReadPtr` and `IsBadWritePtr`); `GetPrivateProfileStructA` and `WritePrivateProfileStructA` are stubs (read: not found, write: success without saving).
+- `MSACM32.DLL`: `acmMetrics` (counts are 0). `COMDLG32.DLL`: `ChooseColorA` (as if cancelled).
+
+**Change.** `SrcEmu/SHLWAPI/*`, `SrcEmu/DKRNL32/ISBADPTR.ASM`, `PRIVPROF.ASM`, `DKRNL32.DEF/RSP/TXT`, `SrcEmu/MSACM32/DUMMIES.ASM`, `SrcEmu/COMDLG32/DUMMIES.ASM` and the export lists.
+
+**Effect.** Volume (Assembly 2000), Real (Bizarre 2000), This Is (Takeover), Sinkronized and kx54f run their scenes.
 
 ## Licence
 
