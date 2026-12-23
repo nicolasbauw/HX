@@ -42,6 +42,7 @@ endif
 ?SETFONT	equ 40h		;DS_SETFONT
 ?BMGETCHECK	equ 0F0h
 ?BMSETCHECK	equ 0F1h
+?BMGETSTATE	equ 0F2h
 ?NCDESTROY	equ 82h
 ?MAXITEMS	equ 256
 
@@ -259,6 +260,10 @@ _CtlWndProc proc uses ebx esi hWnd:dword, msg:dword, wParam:dword, lParam:dword
 			invoke GetWindowTextLengthA, hWnd
 		.elseif (eax == ?BMGETCHECK)
 			invoke GetWindowLongA, hWnd, CTL_CHECK
+		.elseif (eax == ?BMGETSTATE)
+;--- the check state is in bits 0-1 (reverie reads its "Full Screen" radio button so)
+			invoke GetWindowLongA, hWnd, CTL_CHECK
+			and eax, 3
 		.elseif (eax == ?BMSETCHECK)
 			invoke SetWindowLongA, hWnd, CTL_CHECK, wParam
 			xor eax, eax
@@ -753,6 +758,13 @@ local	dwDefId:dword
 			.if (!dlg.bEnded)
 				invoke _DlgSend, ebx, WM_CLOSE, 0, 0
 			.endif
+;--- Windows destroys the dialog after EndDialog: its procedure gets WM_DESTROY, the controls
+;--- still alive (kprince reads its resolution and check boxes there)
+;--- (_DlgWndProc clears dlg.hDlg on WM_DESTROY: the handle is kept for the detach below)
+			push dlg.hDlg
+			invoke _DlgSend, ebx, WM_DESTROY, 0, 0
+			pop eax
+			mov dlg.hDlg, eax
 ;--- the hidden window is not destroyed: programs keep hDlg and use it after
 ;--- DialogBox returns (GetWindowRect, SendMessage...), which Windows rejects
 ;--- harmlessly, but which would read freed memory here. It is only detached
