@@ -1,0 +1,13 @@
+#LIBRARY SHLWAPI
+OP MODNAME=SHLWAPI
+OP FUZZYEXPORT
+EXPORT {
+ PathAddExtensionA
+ PathAppendW
+ PathCombineA
+ PathFindFileNameA
+ PathFindFileNameW
+ PathIsDirectoryA
+ PathRemoveExtensionA
+ UrlIsW
+}

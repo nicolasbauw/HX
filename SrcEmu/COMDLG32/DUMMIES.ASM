@@ -60,4 +60,11 @@ GetFileTitleA proc public lpszFile:ptr BYTE, lpszTitle: ptr BYTE, cbBuf:dword
 	align 4
 GetFileTitleA endp
 
+ChooseColorA proc public lpCC:ptr
+	xor eax, eax		;dialog not available: as if cancelled
+	@strace <"ChooseColorA(", lpCC, ")=", eax>
+	ret
+	align 4
+ChooseColorA endp
+
 	end

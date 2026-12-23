@@ -1,0 +1,23 @@
+
+ About
+
+ This dll emulates part of Win32 SHLWAPI.DLL (path functions).
+
+
+ Supported Functions
+
+  Name                     Stub
+ ----------------------------------
+ PathAddExtensionA
+ PathAppendW
+ PathCombineA
+ PathFindFileNameA
+ PathFindFileNameW
+ PathIsDirectoryA
+ PathRemoveExtensionA
+ UrlIsW                      x
+
+
+ History
+
+ bare86 fork: new source (the official package only ships a 2 KB dummy with four exports).

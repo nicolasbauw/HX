@@ -140,4 +140,22 @@ IsBadCodePtr proc public pFunc:dword
 
 IsBadCodePtr endp
 
+IsBadHugeReadPtr proc public pMem:dword, dwSize:dword
+
+	invoke IsBadReadPtr, pMem, dwSize
+	@strace <[ebp+4], ": IsBadHugeReadPtr(", pMem, ", ", dwSize, ")=", eax>
+	ret
+	align 4
+
+IsBadHugeReadPtr endp
+
+IsBadHugeWritePtr proc public pMem:dword, dwSize:dword
+
+	invoke IsBadWritePtr, pMem, dwSize
+	@strace <[ebp+4], ": IsBadHugeWritePtr(", pMem, ", ", dwSize, ")=", eax>
+	ret
+	align 4
+
+IsBadHugeWritePtr endp
+
 	end

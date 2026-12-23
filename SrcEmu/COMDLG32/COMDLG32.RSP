@@ -4,6 +4,7 @@ OP MODNAME=COMDLG32
 OP FUZZYEXPORT
 EXPORT {
  CommDlgExtendedError
+ ChooseColorA
  GetFileTitleA
  GetOpenFileNameA
  GetOpenFileNameW

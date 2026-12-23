@@ -64,4 +64,14 @@ acmFormatSuggest proc public has:dword, pwfx:ptr WAVEFORMATEX, pwfx2:ptr WAVEFOR
 acmFormatSuggest endp
 
 
-		end
+	acmMetrics proc public hao:dword, uMetric:dword, pMetric:ptr
+		mov ecx, pMetric
+		.if (ecx)
+			mov dword ptr [ecx], 0
+		.endif
+		xor eax, eax		;MMSYSERR_NOERROR, nothing installed: counts are 0
+		@strace <"acmMetrics(", hao, ", ", uMetric, ", ", pMetric, ")=", eax>
+		ret
+acmMetrics endp
+
+	end

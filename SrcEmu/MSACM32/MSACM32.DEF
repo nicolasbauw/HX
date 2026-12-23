@@ -3,6 +3,7 @@ LIBRARY MSACM32
 
 EXPORTS
  acmFormatSuggest
+ acmMetrics
  acmStreamClose
  acmStreamConvert
  acmStreamOpen

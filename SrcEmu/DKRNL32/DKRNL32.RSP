@@ -254,6 +254,7 @@ EXPORT {
  GetPrivateProfileSectionNamesA
  GetPrivateProfileStringA
  GetPrivateProfileStringW
+ GetPrivateProfileStructA
  GetProcAddress
  GetProcessAffinityMask
  GetProcessHeap
@@ -355,6 +356,8 @@ EXPORT {
  InterlockedExchangeAdd
  InterlockedIncrement
  IsBadCodePtr
+ IsBadHugeReadPtr
+ IsBadHugeWritePtr
  IsBadReadPtr
  IsBadStringPtrA
  IsBadStringPtrW
@@ -560,6 +563,7 @@ EXPORT {
  WritePrivateProfileSectionA
  WritePrivateProfileStringA
  WritePrivateProfileStringW
+ WritePrivateProfileStructA
  WriteProfileStringA
  WriteProcessMemory
  WriteTapemark

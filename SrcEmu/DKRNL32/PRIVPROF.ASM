@@ -893,6 +893,27 @@ endif
 
 WritePrivateProfileStringA endp
 
+;--- GetPrivateProfileStructA/WritePrivateProfileStructA: binary structures in INI files
+;--- are not supported; Get reports "not found" (the caller keeps its defaults), Write reports success without saving.
+
+GetPrivateProfileStructA proc public uses ebx lpszSection:ptr BYTE, lpszKey:ptr BYTE, lpStruct:ptr, uSizeStruct:dword, szFile:ptr BYTE
+
+	xor eax, eax
+	@strace <"GetPrivateProfileStructA(", lpszSection, ", ", lpszKey, ", ", lpStruct, ", ", uSizeStruct, ")=0 (not supported)">
+	ret
+	align 4
+
+GetPrivateProfileStructA endp
+
+WritePrivateProfileStructA proc public lpszSection:ptr BYTE, lpszKey:ptr BYTE, lpStruct:ptr, uSizeStruct:dword, szFile:ptr BYTE
+
+	mov eax, 1
+	@strace <"WritePrivateProfileStructA(", lpszSection, ", ", lpszKey, ", ", lpStruct, ", ", uSizeStruct, ")=1 (not saved)">
+	ret
+	align 4
+
+WritePrivateProfileStructA endp
+
 destructor proc
 	@strace <"private profile destructor enter">
 	invoke DestroyFileCacheEntry, offset g_fc

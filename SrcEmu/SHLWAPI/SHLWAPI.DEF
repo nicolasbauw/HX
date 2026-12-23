@@ -1,0 +1,11 @@
+LIBRARY SHLWAPI
+
+EXPORTS
+ PathAddExtensionA
+ PathAppendW
+ PathCombineA
+ PathFindFileNameA
+ PathFindFileNameW
+ PathIsDirectoryA
+ PathRemoveExtensionA
+ UrlIsW

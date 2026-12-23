@@ -419,6 +419,7 @@
   GetPrivateProfileSectionA
   GetPrivateProfileSectionNamesA
   GetPrivateProfileStringA
+  GetPrivateProfileStructA
   GetProcAddress
   GetProcessHeap
   GetProcessTimes                dummy
@@ -508,6 +509,8 @@
   InterlockedExchange
   InterlockedIncrement
   IsBadCodePtr
+  IsBadHugeReadPtr
+  IsBadHugeWritePtr
   IsBadReadPtr
   IsBadStringPtrA
   IsBadStringPtrW
@@ -702,6 +705,7 @@
   WriteFile
   WriteFileEx
   WritePrivateProfileStringA
+  WritePrivateProfileStructA
   WriteProfileStringA            dummy
   WriteProcessMemory
   WriteTapemark                  dummy
