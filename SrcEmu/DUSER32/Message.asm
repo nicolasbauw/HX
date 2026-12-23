@@ -36,6 +36,9 @@ g_dwOldButtonState	dd 0
 
 g_hConInp dd -1
 g_bPauseExpected db 0
+;--- set by DestroyWindow for a top-level window, consumed by WaitMessage (see there)
+g_bWakeWait db 0
+	public g_bWakeWait
 
 externdef g_keypress:dword
 externdef g_keytoggle:dword
@@ -864,6 +867,16 @@ WaitMessage proc public
 
 local	msg:MSG
 
+;--- a top-level window was destroyed since the last wait: return at once. On Windows the
+;--- thread is woken when its window goes away (activation and focus move elsewhere); the
+;--- setup loop of konputer (frs!kp54) checks the flag set by its dialog procedure only
+;--- after WaitMessage has returned, and nothing else would come into the empty queue.
+	.if (g_bWakeWait)
+		mov g_bWakeWait, 0
+		@mov eax, 1
+		@strace <"WaitMessage()=", eax, " (window destroyed)">
+		ret
+	.endif
 	invoke GetQueueMsg, addr msg, 0, 0, INFINITE
 	@strace <"WaitMessage()=", eax>
 	ret

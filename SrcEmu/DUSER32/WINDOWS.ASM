@@ -402,6 +402,7 @@ DestroyWindow proc public uses ebx hWnd:dword
 		@serialize_enter
 		test [ebx].WNDOBJ.dwStyle, WS_CHILD
 		.if (ZERO?)
+			mov g_bWakeWait, 1	;WaitMessage returns once (see Message.asm)
 			lea ecx, g_pWindows
 			mov edx, [ecx]
 			.while (edx)

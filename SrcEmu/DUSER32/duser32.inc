@@ -59,6 +59,7 @@ UTIMER	ends
 externdef g_hInstance:HINSTANCE
 externdef g_hwndFocus:DWORD
 externdef g_hwndActive:DWORD
+externdef g_bWakeWait:BYTE
 externdef g_bMouse:BYTE
 
 _GetVesaProcs		proto stdcall
