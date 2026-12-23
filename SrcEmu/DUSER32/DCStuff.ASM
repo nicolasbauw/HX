@@ -45,8 +45,15 @@ g_bInit	db 0
 
 	.CODE
 
+RemovePaintMsg proto stdcall :DWORD
+
 BeginPaint proc public hWnd:HWND, lpPS:ptr PAINTSTRUCT
 
+;--- BeginPaint validates the whole update region on Windows, including a part invalidated
+;--- just before (the setup window of fg_2000 calls InvalidateRect then BeginPaint in its
+;--- WM_PAINT): the WM_PAINT that InvalidateRect posted here is no longer due. Left in the
+;--- queue, it brought WM_PAINT back at once, forever, and no other message got through.
+	invoke RemovePaintMsg, hWnd
 	invoke GetDC, hWnd
 	mov ecx, lpPS
 	mov [ecx].PAINTSTRUCT.hdc, eax
