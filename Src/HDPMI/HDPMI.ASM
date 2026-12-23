@@ -1465,7 +1465,7 @@ else
 	mov [esi].IRET16PM.rFL,ax
 endif
 
-	and ah, not (1+2)		;reset IF & TF
+	and ah, not (1+2+_NT)	;reset IF & TF & NT
 	@iopl0vif ebx
 	mov [esp].EXC2INT.n.rFL, eax
 
@@ -1623,7 +1623,7 @@ else
 	mov eax, [esp].IRQFRAME.old.rFL
 	mov [edi].IRETSPM.rFL, ax
 endif
-	and ah, not 1+2		;reset TF + IF
+	and ah, not (1+2+_NT)	;reset TF + IF + NT (an IRETD of the ring 3 handler with NT=1 is a task return: exception 0Ah)
 	@iopl0vif edx
 	mov [esp].IRQFRAME.new.rFL, eax
 if 0;_LTRACE_	;this might be called quite frequently, spoiling any useful log file
@@ -1684,7 +1684,7 @@ if ?32BIT
 else
 	mov [edi].IRETSPM.rFL, ax
 endif
-	and ah, not 1+2		;reset TF + IF (+ also RF?)
+	and ah, not (1+2+_NT)	;reset TF + IF + NT (+ also RF?)
 	@iopl0vif edx
 	mov [esp].IRQFRAME.new.rFL, eax
 
@@ -2053,7 +2053,7 @@ else
 	mov [edi].DPMIEXC.rSP, dx
 	mov [edi].DPMIEXC.rSS, si
 endif
-	and ah, not 1+2
+	and ah, not (1+2+_NT)	;reset TF + IF + NT
 	@iopl0vif ecx
 	mov [ebp+4].LCEFR.r.rFL, eax
 
