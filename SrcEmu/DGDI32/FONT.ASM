@@ -384,6 +384,9 @@ CreateFontIndirectA proc public lpLogFont:ptr LOGFONTA
             .if (eax)
             	mov [eax].GDIOBJ.dwType, GDI_TYPE_FONT
             	mov [eax].FONTOBJ.pFontRes, ecx
+            	push eax
+            	invoke RtlMoveMemory, addr [eax].FONTOBJ.lf, lpLogFont, sizeof LOGFONTA
+            	pop eax
             .endif
         .endif
 		@strace <"CreateFontIndirectA(", lpLogFont, ")=", eax>

@@ -86,6 +86,7 @@ FONTOBJ		struct
 		GDIOBJ <>
 pFontRes	DWORD ?
 ;dwHeight	DWORD ?
+lf			LOGFONTA <>	;as given to CreateFontIndirect (GetObject); zero for stock fonts
 FONTOBJ		ends
 
 PALETTEOBJ	struct

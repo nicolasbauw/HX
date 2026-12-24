@@ -260,6 +260,38 @@ GetObjectA proc public uses esi hObject:DWORD, cbBuffer:DWORD, pBuffer:ptr BYTE
 			mov [esi].LOGBRUSH.lbHatch, eax
 		.endif
 		mov eax, sizeof LOGBRUSH
+;--- a font gives its LOGFONT, as Windows (D3DXCreateFont of D3DX 8 fails without it: NovaMark).
+;--- A stock font has none stored: it is made from the font resource.
+	.elseif (edx == GDI_TYPE_FONT)
+		mov eax, sizeof LOGFONTA
+		.if (esi)
+			.if (cbBuffer < eax)
+				mov eax, cbBuffer
+			.endif
+			push edi
+			push eax
+			lea edx, [ecx].FONTOBJ.lf
+			.if ((![edx].LOGFONTA.lfHeight) && (![edx].LOGFONTA.lfFaceName) && [ecx].FONTOBJ.pFontRes)
+				mov edi, [ecx].FONTOBJ.pFontRes
+				movzx eax, [edi].FONTDIRENTRY.dfPixHeight
+				mov [edx].LOGFONTA.lfHeight, eax
+				movzx eax, [edi].FONTDIRENTRY.dfAvgWidth
+				mov [edx].LOGFONTA.lfWidth, eax
+				movzx eax, [edi].FONTDIRENTRY.dfWeight
+				mov [edx].LOGFONTA.lfWeight, eax
+				mov al, [edi].FONTDIRENTRY.dfCharSet
+				mov [edx].LOGFONTA.lfCharSet, al
+				mov al, [edi].FONTDIRENTRY.dfPitchAndFamily
+				mov [edx].LOGFONTA.lfPitchAndFamily, al
+			.endif
+			pop ecx
+			push ecx
+			mov edi, esi
+			mov esi, edx
+			rep movsb
+			pop eax
+			pop edi
+		.endif
 	.endif
 	@strace <"GetObjectA(", hObject, ", ", cbBuffer, ", ", pBuffer, ")=", eax>
 	ret
