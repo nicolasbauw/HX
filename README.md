@@ -1115,6 +1115,12 @@ Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "
 - **DUSER32 dialogs (ld-reverie, kprince).** `BM_GETSTATE`; the dialog procedure gets `WM_DESTROY` after `EndDialog`, its controls still alive.
 - **DGDI32 `BitBlt` (nijlpaard).** Catches a read past the source bits and fails.
 
+### 87. DGDI32 CombineRgn: intersection and union of rectangles (jagged)
+
+`IntersectRgn` and `UnionRgn` (`SrcEmu/DGDI32/REGION.ASM`) compared `right` and `bottom` the same way as `left` and `top` (maximum for an intersection, minimum for a union): the intersection of the 800x600 window region with a 640x480 rectangle was 800x600. Wine's DirectDraw clipper (wine9x) builds its clip list with `CombineRgn(RGN_AND)`; the windowed `Blt` of the 640x480 back buffer to the primary surface then got a source rectangle of 800x600, which wined3d refuses, and nothing was ever shown. They now take the minimum (intersection) and the maximum (union) of `right` and `bottom`; `CombineRgn` also returns `NULLREGION` for an empty result (it always returned `SIMPLEREGION`).
+
+**Effect.** jagged (Bypass Domage, Mekka & Symposium 2001, Direct3D 7 in a window) shows its images instead of a black screen.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
