@@ -1121,6 +1121,10 @@ Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "
 
 **Effect.** jagged (Bypass Domage, Mekka & Symposium 2001, Direct3D 7 in a window) shows its images instead of a black screen.
 
+### 88. DDDRAW: surfaces attached to the primary surface make a flipping chain (OpenPTC)
+
+- **DDDRAW `AddAttachedSurface` (gmoll, 3ss_remake).** OpenPTC 1.x creates its own 640x480 pages and attaches them to the primary surface, then asks for the back buffer with `GetAttachedSurface(DDSCAPS_BACKBUFFER)`; DirectDraw forms a flipping chain. HX only listed the surface, so the call failed (`DDERR_NOTFOUND`), OpenPTC gave up, released the primary and then called `IsLost()` on the null pointer (C0000005 in `ptc.dll`, `[0]` being the real-mode interrupt vector 0, hence the table address F000FF53). A plain surface of the size of the primary, attached to it, now goes to video memory (`Flip` changes the VESA display start) and joins the chain: the first one is the back buffer. A size mismatch or no video memory fails with `DDERR_CANNOTATTACHSURFACE`.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
