@@ -412,7 +412,48 @@ Release endp
 		@MakeStub AddAttachedSurface, 3, DDSF.vft3
 		@MakeStub AddAttachedSurface, 2, DDSF.vft2
 
-AddAttachedSurface proc pThis:dword,lpDDSAttachedSurface:LPDIRECTDRAWSURFACE
+AddAttachedSurface proc uses ebx esi pThis:dword,lpDDSAttachedSurface:LPDIRECTDRAWSURFACE
+
+;--- a plain surface attached to the primary surface makes a flipping chain (OpenPTC builds
+;--- its back buffers this way): the first one becomes the back buffer, the next ones follow
+;--- it in the chain. Flip changes the display start, so the surface is moved to video memory.
+		mov ebx, pThis
+		mov esi, lpDDSAttachedSurface
+		.if (([ebx].DDSF.ddsCaps.dwCaps & DDSCAPS_PRIMARYSURFACE) && \
+			!([esi].DDSF.ddsCaps.dwCaps & (DDSCAPS_PRIMARYSURFACE or DDSCAPS_FLIP or DDSCAPS_ZBUFFER or DDSCAPS_ALPHA or DDSCAPS_TEXTURE or DDSCAPS_MIPMAP or DDSCAPS_OVERLAY)))
+			mov eax, [esi].DDSF.dwWidth
+			mov ecx, [esi].DDSF.dwHeight
+			mov edx, [esi].DDSF.lPitch
+			.if ((eax != [ebx].DDSF.dwWidth) || (ecx != [ebx].DDSF.dwHeight) || (edx != [ebx].DDSF.lPitch))
+				jmp error
+			.endif
+			mov eax, edx
+			mul ecx
+			invoke AllocVideoMemory, [esi].DDSF.lpDD, eax
+			and eax, eax
+			jz error
+			xchg eax, [esi].DDSF.lpSurface
+			.if ([esi].DDSF.dwFlags & FDDSF_ALLOCATED)
+				.if ([esi].DDSF.dwFlags & FDDSF_VIRTALLOC)
+					invoke VirtualFree, eax, 0, MEM_RELEASE
+				.else
+					invoke LocalFree, eax
+				.endif
+			.endif
+			and [esi].DDSF.dwFlags, not (FDDSF_ALLOCATED or FDDSF_VIRTALLOC)
+			and [esi].DDSF.ddsCaps.dwCaps, not DDSCAPS_SYSTEMMEMORY
+			or [esi].DDSF.ddsCaps.dwCaps, DDSCAPS_VIDEOMEMORY or DDSCAPS_LOCALVIDMEM or DDSCAPS_FLIP
+			or [ebx].DDSF.ddsCaps.dwCaps, DDSCAPS_FRONTBUFFER or DDSCAPS_FLIP
+			mov edx, ebx
+			.while ([edx].DDSF.pFlipChain)
+				mov edx, [edx].DDSF.pFlipChain
+			.endw
+			mov [edx].DDSF.pFlipChain, esi
+			.if (edx == ebx)
+				or [esi].DDSF.ddsCaps.dwCaps, DDSCAPS_BACKBUFFER
+			.endif
+;--- the reference taken below is released with the flipping chain
+		.endif
 
 		mov edx, pThis
 		mov ecx, lpDDSAttachedSurface
@@ -430,7 +471,7 @@ endif
 		mov eax, S_OK
 		jmp exit
 error:
-		mov eax, E_FAIL
+		mov eax, DDERR_CANNOTATTACHSURFACE
 exit:
 		@strace	<"DirectDrawSurface::AddAttachedSurface(", pThis, ")=", eax>
 		ret
