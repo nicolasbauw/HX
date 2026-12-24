@@ -254,8 +254,9 @@ IsNullRegion proc
             mov [ebx].RGNOBJ.rc.right, eax
             mov [ebx].RGNOBJ.rc.bottom, eax
             mov eax, NULLREGION
+        .else
+            mov eax, SIMPLEREGION
         .endif
-        mov eax, SIMPLEREGION
 		ret
         align 4
         
@@ -270,10 +271,8 @@ UnionRgn proc uses esi edi ebx
         lea esi, [edx].RGNOBJ.rc
         lea edi, [ebx].RGNOBJ.rc
         lea ebx, [ecx].RGNOBJ.rc
-        mov ch,2
-nextpair:
         mov cl,2
-nextitem:
+nextitem1:                      ;left, top: min
         lodsd
         mov edx, [ebx]
         add ebx, 4
@@ -282,10 +281,18 @@ nextitem:
         .endif
         stosd
         dec cl
-        jnz nextitem
-        xchg esi, ebx
-        dec ch
-        jnz nextpair
+        jnz nextitem1
+        mov cl,2
+nextitem2:                      ;right, bottom: max
+        lodsd
+        mov edx, [ebx]
+        add ebx, 4
+        .if (SDWORD ptr eax < SDWORD ptr edx)
+        	mov eax, edx
+        .endif
+        stosd
+        dec cl
+        jnz nextitem2
 		ret
         align 4
         
@@ -300,10 +307,8 @@ IntersectRgn proc uses esi edi ebx
         lea esi, [edx].RGNOBJ.rc
         lea edi, [ebx].RGNOBJ.rc
         lea ebx, [ecx].RGNOBJ.rc
-        mov ch,2
-nextpair:
         mov cl,2
-nextitem:
+nextitem1:                      ;left, top: max
         lodsd
         mov edx, [ebx]
         add ebx, 4
@@ -312,10 +317,18 @@ nextitem:
         .endif
         stosd
         dec cl
-        jnz nextitem
-        xchg esi, ebx
-        dec ch
-        jnz nextpair
+        jnz nextitem1
+        mov cl,2
+nextitem2:                      ;right, bottom: min
+        lodsd
+        mov edx, [ebx]
+        add ebx, 4
+        .if (SDWORD ptr eax > SDWORD ptr edx)
+        	mov eax, edx
+        .endif
+        stosd
+        dec cl
+        jnz nextitem2
 exit:   
 		ret
         align 4
