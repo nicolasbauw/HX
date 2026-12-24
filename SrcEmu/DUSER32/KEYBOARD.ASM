@@ -130,11 +130,34 @@ exit:
 
 GetKeyState endp
 
-;--- currently just call the sync version
+;--- the state of GetKeyState is updated by the message queue only; the physical
+;--- state (key table of the dkrnl32 keyboard driver, indexed by scan code, 128
+;--- extended codes after the standard ones) is added: a program that polls
+;--- GetAsyncKeyState without reading its messages sees the keys (ascii4everagain).
 
 GetAsyncKeyState proc public vkey:dword
 
 	invoke GetKeyState,vkey
+	push eax
+	invoke _GetKeyTable
+	mov edx, eax
+	movzx eax, byte ptr vkey
+	xor ecx, ecx
+	.if (eax && (eax != 0FFh))
+		.while (ecx < 256)
+			.if (al == byte ptr [ecx+vktable])
+				bt [edx], ecx
+				jc pressed
+			.endif
+			inc ecx
+		.endw
+	.endif
+	pop eax
+	jmp done
+pressed:
+	pop eax
+	or ax, 0FF80h
+done:
 	@strace <"GetAsyncKeyState(", vkey, ")=", eax>
 	ret
 	align 4

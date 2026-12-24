@@ -13,7 +13,7 @@ endif
 
 ?COPYOPT equ 0
 ?SIMPLEINVERT equ 0
-?CATCHEXC equ 0	;for debugging purposes
+?CATCHEXC equ 1	;a source read past its buffer fails the call instead of the program (nijlpaard, SetDIBits)
 
 	include winbase.inc
 	include wingdi.inc
