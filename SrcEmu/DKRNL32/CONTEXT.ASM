@@ -18,6 +18,7 @@ endif
 
 ?FLOATREGS	equ 1	;std=1, 1=save FPU status in context
 ?USEIRET	equ 0	;std=0, 0=use RETD, 1=use IRETD
+?DISPGAP	equ 200h	;bytes left untouched below a thread's ESP (see thread.asm)
 
 	.data
 
@@ -112,6 +113,8 @@ endif
 	mov es, [edi].SegEs
 	lss esp, fword ptr [edi].rEsp
 ife ?USEIRET
+;--- same gap as in calldispatch2 when resuming: released by RETD
+	lea esp, [esp-?DISPGAP]
 	push [edi].SegCs
 	push [edi].rEip
 	push [edi].EFlags
@@ -127,10 +130,10 @@ ife ?USEIRET
 	jz @F
 	popfd
 	sti
-	retd
+	retd ?DISPGAP
 @@:
 	popfd
-	retd
+	retd ?DISPGAP
 else
 	test byte ptr [esp+2*4+1], 2
 	jz @F

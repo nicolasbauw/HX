@@ -59,6 +59,7 @@ endif
 						;       0=use VirtualAlloc to alloc thread stack
 ?HDPMISPEC	= 1			;std=1, 1=use hdpmi special feature
 ?OWNSTACK	= 0			;std=0, 1=dispatcher uses its own stack
+?DISPGAP	equ 200h	;bytes left untouched below a thread's ESP (calldispatch2 and context.asm)
 ?SMOOTH		= 1			;std=1, 1=divide read/write into smaller chunks
 ?BLKSIZE	equ 8000h	;std=8000h, chunk size if ?SMOOTH==1
 ?PROTCONTEXT = 1		;std=1, 1=protect context
@@ -610,6 +611,11 @@ calldispatch2 proc
 	pop eax
 	popfd
 	lss esp, fword ptr cs:[g_dwChkEsp]
+;--- nothing is written just below the client's ESP: on Win32 nothing ever
+;--- writes there asynchronously, and some code has live data there (hjb2001:
+;--- its ftol does "add esp,0F4h" instead of "add esp,-12"). The frame is
+;--- built ?DISPGAP bytes lower. LEA and XCHG only: the flags are the client's.
+	lea esp, [esp-?DISPGAP]
 	@dbgentry 2
 if ?OWNSTACK
 	push ds
@@ -621,7 +627,9 @@ if ?OWNSTACK
 	mov esp,offset endofstack - 2*4
 else
 	push ss
-	push esp
+	push eax
+	lea eax, [esp+?DISPGAP+4]	;the client's ESP - 4 (_dispatch adds 4)
+	xchg eax, [esp]
 endif
 if ?SAVEFLAGS
 	push cs:g_ConCtrl.EFlags
