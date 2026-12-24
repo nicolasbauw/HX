@@ -1125,6 +1125,18 @@ Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "
 
 - **DDDRAW `AddAttachedSurface` (gmoll, 3ss_remake).** OpenPTC 1.x creates its own 640x480 pages and attaches them to the primary surface, then asks for the back buffer with `GetAttachedSurface(DDSCAPS_BACKBUFFER)`; DirectDraw forms a flipping chain. HX only listed the surface, so the call failed (`DDERR_NOTFOUND`), OpenPTC gave up, released the primary and then called `IsLost()` on the null pointer (C0000005 in `ptc.dll`, `[0]` being the real-mode interrupt vector 0, hence the table address F000FF53). A plain surface of the size of the primary, attached to it, now goes to video memory (`Flip` changes the VESA display start) and joins the chain: the first one is the back buffer. A size mismatch or no video memory fails with `DDERR_CANNOTATTACHSURFACE`.
 
+### 89. DUSER32: a window procedure that leaves its arguments on the stack (orbitalism)
+
+`SendMessage(HWND_BROADCAST)` (`SrcEmu/DUSER32/Message.asm`) kept the next window of its list on the stack across the call of each window procedure. The procedure of orbitalism (hjb, Evoke 2002) ends with a plain `ret` (cdecl): its four arguments stayed on the stack, the loop took the handle of the same window for the next one and called it again, until the stack was exhausted (C00000FD in `DefWindowProcA`, on the `WM_DISPLAYCHANGE` of `ChangeDisplaySettings`). Windows restores `esp` after a window procedure; the broadcast loop now keeps the next window in a register and reloads `esp` from its frame after each call, and `DispatchMessage`, which restored `ebx` and `esi` from the stack, does the same.
+
+**Effect.** orbitalism runs (Direct3D 8, 640x480).
+
+### 90. DGDI32: GetObject of a font (D3DXCreateFont, NovaMark)
+
+`GetObjectA` had no case for a font and returned 0. The static D3DX 8 of NovaMark 4.0 (Zalem) reads the `LOGFONT` of its font with it; `D3DXCreateFont` then failed and the program called `DrawText` on the null font pointer (C0000005 at address F000FF6B: `[0]` is the real-mode interrupt vector 0). `CreateFontIndirect` now keeps the `LOGFONT` it is given and `GetObject` returns it (at most `cbBuffer` bytes); for a stock font, which has none, it is made from the font resource (height, average width, weight, character set, pitch).
+
+**Effect.** NovaMark 4.0 shows its benchmark menu (with the TEMP variable that Bare86 now sets: both Zalem demos wrote their data to `getenv("TEMP")\~tmp`, a null pointer without it).
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
