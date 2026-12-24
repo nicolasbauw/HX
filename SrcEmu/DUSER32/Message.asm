@@ -158,12 +158,18 @@ SendMessageA proc public hWnd:dword,message:dword,wParam:dword,lParam:dword
 	@strace	<"SendMessageA(", hWnd, ", ", message, ", ", wParam, ", ", lParam, ") enter">
 	mov eax,hWnd
 	.if (eax == HWND_BROADCAST)
-		mov eax, g_pWindows
-		.while (eax)
-			push [eax].WNDOBJ.pNext
+;--- Windows restores esp after a window procedure: a cdecl one (plain ret,
+;--- orbitalism by hjb) leaves its 4 arguments on the stack. The next window
+;--- is thus kept in ebx, and esp is reloaded from the frame after each call.
+		push ebx
+		mov ebx, g_pWindows
+		.while (ebx)
+			mov eax, ebx
+			mov ebx, [ebx].WNDOBJ.pNext
 			invoke [eax].WNDOBJ.WndProc, eax, message, wParam, lParam
-			pop eax
+			lea esp, [ebp-4]
 		.endw
+		pop ebx
 	.elseif (eax)
 		lea ecx, [eax].WNDOBJ.dwType
 		invoke IsBadReadPtr, ecx, 4	;a stale or random handle must not fault
@@ -215,6 +221,7 @@ endif
 		push [eax.MSG.message]
 		push ecx
 		call [ecx].WNDOBJ.WndProc
+		lea esp, [ebp-8]	;a cdecl window procedure leaves its arguments (see SendMessageA)
 ;--- Windows generates WM_PAINT for as long as the update region is not
 ;--- validated (BeginPaint, ValidateRect/Rgn, DefWindowProc). A window
 ;--- procedure that ignores WM_PAINT thus gets it again at each GetMessage;
