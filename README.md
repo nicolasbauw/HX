@@ -1104,6 +1104,17 @@ Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "
 
 **Effect.** who_need, land300k and chillzon run; bootti_b runs with its music (its image freezes after about 30 s); konputer and fg_2000 no longer fail at start (they stay silent: BASS).
 
+### 86. CD 71 and CD 61 demos: GetTickCount, WaitMessage, BeginPaint, SetDIBits RLE8, GetAsyncKeyState, dialogs
+
+- **DKRNL32 `GetTickCount` (fg_2000).** The BIOS tick count and the PIT counter are read separately: a counter that has restarted before IRQ 0 is served gave a value up to 55 ms behind the previous one, and the demo ends as soon as `timeGetTime` goes back. The value never goes back by less than a second (a larger step back is midnight).
+- **DUSER32 `WaitMessage` (konputer).** Returns once after a top-level `DestroyWindow`, as the thread is woken on Windows.
+- **DUSER32 `BeginPaint` (fg_2000).** Drops the `WM_PAINT` that `InvalidateRect` just posted for that window (it validates the whole region on Windows); left in the queue it came back forever.
+- **DGDI32 `SetDIBits` / `CreateDIBitmap`.** `BI_RLE8` is expanded.
+- **DUSER32 `GetAsyncKeyState` (ascii4everagain).** Adds the physical key state of the keyboard driver.
+- **DUSER32 `ShowWindow` / `SetWindowPos` (confine-act).** An invalid handle fails.
+- **DUSER32 dialogs (ld-reverie, kprince).** `BM_GETSTATE`; the dialog procedure gets `WM_DESTROY` after `EndDialog`, its controls still alive.
+- **DGDI32 `BitBlt` (nijlpaard).** Catches a read past the source bits and fails.
+
 ## Licence
 
 HX is distributed by its author as freeware: the runtime “is freeware and may be
