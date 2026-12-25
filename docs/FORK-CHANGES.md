@@ -1040,3 +1040,9 @@ Eleven Win32 demos of the Scene.org CD 61 left DPMILD32 in under a second with "
 `GetObjectA` had no case for a font and returned 0. The static D3DX 8 of NovaMark 4.0 (Zalem) reads the `LOGFONT` of its font with it; `D3DXCreateFont` then failed and the program called `DrawText` on the null font pointer (C0000005 at address F000FF6B: `[0]` is the real-mode interrupt vector 0). `CreateFontIndirect` now keeps the `LOGFONT` it is given and `GetObject` returns it (at most `cbBuffer` bytes); for a stock font, which has none, it is made from the font resource (height, average width, weight, character set, pitch).
 
 **Effect.** NovaMark 4.0 shows its benchmark menu (with the TEMP variable that Bare86 now sets: both Zalem demos wrote their data to `getenv("TEMP")\~tmp`, a null pointer without it).
+
+## 91. DKRNL32: thread preemption leaves the stack below ESP untouched
+
+The conversion from float to integer of hjb2001 (hjb, Mekka & Symposium 2001) does `add esp,0F4h` (+244) where `add esp,-12` was meant: for a few instructions, live variables of the callers are below ESP. On Windows nothing writes there asynchronously. HX's thread dispatcher built its frame on the program's stack, just below ESP; when it struck in that window it overwrote a loop counter and the intro died after 79 s (C0000005 at 40201B). The dispatcher now leaves 512 bytes below ESP untouched, when it interrupts a thread (`THREAD.ASM`, `calldispatch2` and `calldispatch1`) and when it resumes one (`CONTEXT.ASM`, `_LoadContext`, `RETD 200h`).
+
+**Effect.** hjb2001 runs to its end (163 s).
